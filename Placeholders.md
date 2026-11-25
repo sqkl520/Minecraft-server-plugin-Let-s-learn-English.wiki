@@ -11,7 +11,7 @@
 | 占位符 | 返回 | 示例 |
 |---|---|---|
 | `%lle_score%` | 学习总分 | `12480` |
-| `%lle_words%` | 已学单词数 | `236` |
+| `%lle_words%` | 分歧词数（与 `%lle_correct%` 同值） | `1032` |
 | `%lle_accuracy%` | 正确率，带百分号 | `85.3%` |
 | `%lle_accuracy_raw%` | 正确率，纯数字 | `85.3` |
 | `%lle_sessions%` | 累计学习会话数 | `42` |
@@ -27,7 +27,7 @@
 | `%lle_achievements_raw%` | 已解锁成就数，纯数字 | `3` |
 | `%lle_achievement_<id>%` | 单个成就状态 | `✓` / `✗` |
 
-`<id>` 见 [命令参考](Commands) 里的成就列表，例如 `%lle_achievement_first_word%`。未知 id 返回 `null`，交给其他扩展处理。
+`<id>` 取自 `Achievement` 枚举的 id，共 22 个：`first_word` `words_25` `words_100` `words_500` `perfect_session` `spelling_master` `streak_3` `streak_10` `daily_streak_3` `daily_streak_7` `sessions_10` `sessions_50` `coins_500` `coins_5000` `ai_chat_10` `ai_chat_50` `review_streak_7` `wrong_book_cleared` `accuracy_90` `duel_first_win` `helpful` `study_days_30`。例如 `%lle_achievement_first_word%`。未知 id 返回 `null`，交给其他扩展处理。
 
 ### 连击与金币
 
@@ -75,7 +75,8 @@ AJLeaderboards / Autorank / ConditionalEvents 这类插件要的是一个能 par
 |---|---|
 | 未知占位符名 | `null`（遵守 PAPI 惯例，让其他扩展有机会解析） |
 | 玩家数据还没加载 | `0` |
-| 名次 / 金币 / 胜场读取失败 | 空串（不编造数字），下轮重试 |
+| 名次 / 金币读取失败 | 空串（不编造数字），下轮重试 |
+| 决斗胜场读取失败 | `0` 并缓存 30 秒（源码已知问题，见下） |
 | `streak` / `longest_streak` 读库异常 | `0` |
 
 ### `%lle_review_due%` 为什么一直是空的
@@ -109,7 +110,9 @@ AJLeaderboards / Autorank / ConditionalEvents 这类插件要的是一个能 par
 
 ### 名次与金币的异步补读
 
-`%lle_rank%` 和 `%lle_coins_earned%` 背后是数据库查询（名次是 `O(玩家数)` 的计数查询，5 万玩家实测 2.5 秒），所以都走异步补读：命中就返回，没命中返回空串，后台读回来填上，调用线程一次也不碰库。
+`%lle_rank%` 和 `%lle_coins_earned%` 背后是数据库查询（名次是 `O(玩家数)` 的计数查询，5 万玩家实测 2.5 秒），所以取值本身走异步补读：命中就返回，没命中返回空串，后台读回来填上。
+
+要注意「调用线程一次也不碰库」只对取值成立，不是整条链。每次解析开头都会读一次目标的隐私设置 `loadProfileSettingsForDisplay`，这个缓存对离线玩家必然 miss，miss 时同步 SELECT 一行 `player_profiles`，且刻意不写缓存。所以离线目标的占位符每次刷新仍有一次主线程查库。`coins_earned` 不进 30 秒外层缓存，所以它每次都会走到这条路径。
 
 名次在「过期但还有旧值」时先返回旧值再后台刷新（stale-while-revalidate），金币没有这一步——过期就直接返回空串。名次多这一步是因为它的查询慢，每 30 秒空一格是玩家看得见的故障；金币只是一次普通单列查询，空一格的代价可以接受。
 
@@ -133,3 +136,16 @@ placeholder-refresh-intervals:
 ```
 
 详见 [插件联动](Integrations)。
+
+## 出错时的表现
+
+| 情况 | 返回 |
+|---|---|
+| 未知占位符名 | `null`（遵守 PAPI 惯例，让其他扩展有机会解析） |
+| 玩家数据还没加载 | `0` |
+| 名次 / 金币读取失败 | 空串，下轮重试 |
+| 决斗胜场读取失败 | `0` 并缓存 30 秒 |
+
+最后一行是源码里已知的缺陷：`getDuelStats` 在 `SQLException` 分支返回 `(0, 0)` 且不抛异常，所以查询失败与「真的一场没赢」在返回值上完全同形。错误方向是「显示 0 而不是空串」，不会造成发错奖励一类后果，但数值确实不可信。
+
+**除这一处外不会返回假数字。** 比如名次读失败时给空串而不是 `#0`——「不知道」和「第 0 名」是两件事。

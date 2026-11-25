@@ -12,7 +12,7 @@
 | Java | Java 21 | Java 21 |
 | 内存 | 服务端分配 2 GB 以上 | 4 GB 以上 |
 
-插件自身约占用 15–30 MB 内存、5 MB 磁盘（含内置的 MySQL JDBC 驱动）。落库、榜单刷新、数据库备份都在异步线程跑。
+插件自身约占用 15–30 MB 内存、5 MB 磁盘（含内置的 MySQL JDBC 驱动）。榜单刷新和数据库备份在异步线程跑；玩家退服、关服、重载时的全量落盘在主线程同步执行，周期性的增量保存才异步。
 
 ### 为什么只保证 Paper
 
@@ -70,12 +70,19 @@ Paper 的 API 是编译期绑定的。用 1.21.4 的 API 编出来的代码能�
 ```text
 plugins/LetsLearnEnglish/
 ├── config.yml              # 主配置
-├── ai_config.yml           # AI 密钥（不配 AI 可忽略）
+├── achievements-config.yml # 成就开关与时间窗
+├── ai_scenarios.yml        # AI 场景（自动释放）
+├── ai_config.yml           # AI 密钥（需手动创建，不建则 AI 不可用）
+├── player_lang.yml         # 玩家语言偏好
+├── words-version.txt       # 词库版本闸门
 ├── messages/zh.yml         # 中文文案
 ├── messages/en.yml         # 英文文案
 ├── words/*.yml             # 词库（三档 1357 词）
-├── achievements-config.yml # 成就配置
-└── playerdata.db           # SQLite 数据库（首次有玩家答题后生成）
+├── backups/                # 自动备份
+├── exports/                # CSV 与报告导出
+├── audio/                  # TTS 缓存
+├── player_scenarios/       # 玩家自定义场景
+└── playerdata.db           # SQLite 数据库（启动即建表，不等玩家答题）
 ```
 
 ### 3.4 文件权限（Linux）
@@ -86,7 +93,7 @@ plugins/LetsLearnEnglish/
 chown -R <运行服务的用户>:<同组> plugins/LetsLearnEnglish/
 ```
 
-权限不足的典型症状是数据库写入静默失败、玩家数据不保存。
+权限不足时失败不是静默的：数据目录不可写会在启动阶段抛 `SQLException`，控制台打 `Database initialization failed!` 的 SEVERE，插件初始化失败；运行期单次落盘失败也会打 `Failed to save player data` 的 WARNING。游戏内玩家收不到任何提示，所以排查要看日志。
 
 ## 4. 可选依赖
 

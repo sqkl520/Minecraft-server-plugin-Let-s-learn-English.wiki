@@ -50,7 +50,7 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 
 | 可能原因 | 怎么办 |
 |---|---|
-| 服务端不是 Paper 1.21+ | 升级服务端 |
+| 服务端不是 Paper 1.21.4+ | 升级服务端 |
 | 有其他 GUI 插件冲突（DeluxeMenus 等） | 临时禁用排查 |
 | 玩家正在答题会话里 | 必须先完成或停止当前会话才能回主菜单 |
 | 被反作弊/物品保护插件拦了 | 检查这类插件是否拦截 GUI 交互 |
@@ -152,7 +152,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 ### 插件自己的备份是安全的
 
-插件生成的备份用 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验失败会自动删除该备份并告警——所以不会留下坏备份。
+插件生成的备份用 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验**明确报告损坏**（`malformed` / `not a database` / `corrupt`）时会删除该备份并告警；如果校验本身跑不起来（`SQLITE_BUSY`、磁盘 IO 错误等），只记 SEVERE 并**保留**文件。所以备份目录里可能留下未经确认的文件，恢复前最好自己再跑一次 `PRAGMA quick_check`。
 
 ## 内存溢出
 

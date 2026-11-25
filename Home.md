@@ -19,7 +19,7 @@ Minecraft 服务端英语学习插件 — 单词测验、间隔重复、AI 对�
 | 1.21.4 – 1.21.11 | 普通包 | Java 21 |
 | 26.x 及以后 | `-mc26` 包 | Java 25 |
 
-选错了的典型症状是启动时报 `Unsupported class file major version`，或者版本那一行显示 `26.x detected` 但插件没加载。
+选错包的症状分两种：Java 版本不够会报 `Unsupported class file major version`；在 26.x 上装普通包通常能启动，但 `/lea info` 的兼容性行会显示 `26.x detected` 并提示改用 `-mc26` 包。
 
 ### 2. 装并验证
 
@@ -40,7 +40,7 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 | [安装与依赖](Installation) | 环境要求、安装步骤、Vault / PlaceholderAPI 怎么装 |
 | [配置指南](Configuration) | `config.yml` 每一段怎么配、热重载范围 |
 | [命令参考](Commands) | `/le` 玩家命令、`/lea` 管理命令、权限节点 |
-| [占位符](Placeholders) | 20 个 PAPI 占位符全表 + 隐私规则 + 性能说明 |
+| [占位符](Placeholders) | 18 个固定占位符 + 成就动态位 + 隐私规则 + 性能说明 |
 | [插件联动](Integrations) | 接 TAB 栏、AJLeaderboards 排行榜、数据库/代理 |
 | [故障排查](Troubleshooting) | 加载失败、GUI 打不开、MySQL 连不上、数据库损坏 |
 | [更新与维护](Maintenance) | 升级流程、WAL 备份的坑、卸载 |
@@ -83,4 +83,5 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 - [问题反馈](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/issues)
 - [贡献指南](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/CONTRIBUTING.md)
 - [安全政策](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/SECURITY.md)
-- [Web 面板](https://sqkl520.github.io/Minecraft-server-plugin-Let-s-learn-English/)
+- [Web 统计面板](http://127.0.0.1:8080/)（需开启 `statistics-server.enabled`）
+- [文档站](https://sqkl520.github.io/Minecraft-server-plugin-Let-s-learn-English/)

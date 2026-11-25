@@ -28,8 +28,9 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 
 | 资产 | 升级时会发生什么 | 你改过的内容 |
 |---|---|---|
-| `config.yml` / `ai_config.yml` | 不迁移。缺键在读取时回落默认值 | 完整保留 |
-| `messages/*.yml` | 版本落后时合并式升级，升级前生成 `.bak` | 完整保留（但注释和键顺序会丢） |
+| `config.yml` | 不迁移。缺键在读取时回落默认值 | 完整保留 |
+| `ai_config.yml` | 插件既不生成也不迁移，只有一个 `api-key` 被读取；缺失或仍是占位符时打 WARNING 并禁用 AI 对话，**不回落默认值** | 完整保留 |
+| `messages/*.yml` | 版本落后时合并式升级，升级前生成 `.bak` | 完整保留（注释会丢，键顺序保留） |
 | `words/*.yml` | 整份覆盖 | 会被冲掉，但有回滚点 |
 
 ### 词库为什么会被覆盖
@@ -129,9 +130,11 @@ sqlite3 playerdata.db "PRAGMA freelist_count; PRAGMA page_count;"
 
    ```sql
    CREATE USER 'lle_plugin'@'localhost' IDENTIFIED BY 'secure_password';
-   GRANT SELECT, INSERT, UPDATE, DELETE ON letslearnenglish.* TO 'lle_plugin'@'localhost';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON letslearnenglish.* TO 'lle_plugin'@'localhost';
    FLUSH PRIVILEGES;
    ```
+
+   注意 `CREATE` / `ALTER` / `INDEX` 不能省：表、列、索引全部由插件在启动时自动创建，只给 DML 权限会导致首次启动直接失败。库本身（`CREATE DATABASE`）仍需管理员预先建好。
 
 4. 定期导出 — `/lea export`
 5. 内网服关掉更新检查 — `general.check-updates: false`
