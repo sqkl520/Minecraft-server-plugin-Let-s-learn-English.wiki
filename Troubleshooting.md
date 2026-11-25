@@ -2,13 +2,11 @@
 
 [简体中文](Troubleshooting) | [English](Troubleshooting-EN)
 
-按症状找。每条都给了「先看什么」的判据——别一上来就重启，那会把错误现场毁掉。
-
----
+按症状查。重启会破坏错误现场，先看日志再动手。
 
 ## 插件加载不上
 
-**症状**：启动后控制台**没有** `[LetsLearnEnglish]` 日志，或者一片红色报错。
+症状：启动后控制台没有 `[LetsLearnEnglish]` 日志，或者一片红色报错。
 
 按顺序查：
 
@@ -18,7 +16,7 @@
 java -version
 ```
 
-看到 `1.8.0` 或 `17.x` 就是这个问题。需要 **Java 21**（26.x 服务端需要 Java 25）。从 [Adoptium](https://adoptium.net/) 下载。
+看到 `1.8.0` 或 `17.x` 就是这个问题。需要 Java 21（26.x 服务端需要 Java 25）。从 [Adoptium](https://adoptium.net/) 下载。
 
 ### 2. 服务端不是 Paper
 
@@ -34,7 +32,7 @@ version
 
 ### 4. JAR 不完整
 
-正常的 JAR 约 **3 MB**（含 shade 进去的 MySQL 驱动）。如果只有 0.7 MB，说明下载不完整或构建时 shade 没跑。
+正常的 JAR 约 3 MB（含 shade 进去的 MySQL 驱动）。如果只有 0.7 MB，说明下载不完整或构建时 shade 没跑。
 
 ```bash
 unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
@@ -48,8 +46,6 @@ unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
 grep -i "letslearnenglish" logs/latest.log | tail -50
 ```
 
----
-
 ## GUI 打不开 / 点击没反应
 
 | 可能原因 | 怎么办 |
@@ -59,11 +55,9 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 | 玩家正在答题会话里 | 必须先完成或停止当前会话才能回主菜单 |
 | 被反作弊/物品保护插件拦了 | 检查这类插件是否拦截 GUI 交互 |
 
----
-
 ## 答题功能异常
 
-**症状**：倒计时重复、答对没反馈、关掉 GUI 后没法在聊天栏答题。
+症状：倒计时重复、答对没反馈、关掉 GUI 后没法在聊天栏答题。
 
 ### 开调试
 
@@ -84,14 +78,12 @@ ChatControl 这类插件可能拦截答题输入。把答题频道加进白名�
 
 | 上限 | 到达后的行为 |
 |---|---|
-| `word-system.daily-limit`（默认 50） | 仍可答题，但**不再发金币** |
+| `word-system.daily-limit`（默认 50） | 仍可答题，但不再发金币 |
 | `money.daily-cap`（默认 500） | 同样只停金币，学习不受影响 |
 
 ### 检查模块开关
 
 `word-system.enabled: false` 时所有入口被拒绝，提示 `module.disabled`。
-
----
 
 ## 成就解不开
 
@@ -100,13 +92,11 @@ ChatControl 这类插件可能拦截答题输入。把答题频道加进白名�
 3. 看控制台有没有 `WARNING` / `SEVERE`
 4. `/lea reload` 清空成就缓存后重试
 
----
-
 ## MySQL 连不上
 
-**症状**：`CommunicationsException` / `Access denied for user` / `ClassNotFoundException: com.mysql.cj.jdbc.Driver`，然后插件被禁用。
+症状：`CommunicationsException` / `Access denied for user` / `ClassNotFoundException: com.mysql.cj.jdbc.Driver`，然后插件被禁用。
 
-> **注意**：`DatabaseManager.initialize()` 遇到 `SQLException` 会 `throw new RuntimeException`，`onEnable` 中断，Paper 把插件标记为**启用失败**。
+> 注意：`DatabaseManager.initialize()` 遇到 `SQLException` 会 `throw new RuntimeException`，`onEnable` 中断，Paper 把插件标记为启用失败。
 >
 > 改完配置**必须重启服务器**——`database.*` 不在 `/lea reload` 范围内。
 
@@ -125,21 +115,19 @@ database:
 
 1. MySQL 在跑吗
 2. 用户名密码对吗
-3. 数据库 `letslearnenglish` **建了吗**（插件不会自动建）
+3. 数据库 `letslearnenglish` 建了吗（插件不会自动建）
 4. 防火墙放行 3306 了吗
 5. `ClassNotFoundException: com.mysql.cj.jdbc.Driver` → 确认用的是官方发布的 JAR；自己构建的话检查 `maven-shade-plugin` 的 `shade-mysql-driver` 有没有执行
 
----
-
 ## 数据库文件损坏
 
-**症状**：`database disk image is malformed`
+症状：`database disk image is malformed`
 
 ### 恢复步骤
 
-1. **停服**
+1. 停服
 2. 进 `plugins/LetsLearnEnglish/backups/` 找最新备份
-3. **先删掉 `-wal` / `-shm` 副文件**，再覆盖主库：
+3. 先删掉 `-wal` / `-shm` 副文件，再覆盖主库：
 
 ```bash
 rm -f playerdata.db-wal playerdata.db-shm
@@ -150,11 +138,11 @@ cp backups/playerdata.db.20260601-143022.bak playerdata.db
 
 ### 为什么第 3 步是硬性的
 
-插件启动时会把 SQLite 切成 `journal_mode=WAL`。**WAL 模式下数据库不止 `.db` 一个文件**——还没合并回主库的事务躺在 `playerdata.db-wal` 里。
+插件启动时会把 SQLite 切成 `journal_mode=WAL`。WAL 模式下数据库不止 `.db` 一个文件——还没合并回主库的事务躺在 `playerdata.db-wal` 里。
 
-如果只覆盖 `.db` 而留下旧 `-wal`，重启时 SQLite 会把那份**旧的** WAL 重放进你刚恢复的库。于是「恢复到备份点」这件事**静默失败**：你想回滚掉的数据会重新出现，而且没有任何报错。
+如果只覆盖 `.db` 而留下旧 `-wal`，重启时 SQLite 会把那份旧的 WAL 重放进你刚恢复的库。于是「恢复到备份点」这件事静默失败：你想回滚掉的数据会重新出现，而且没有任何报错。
 
-**更稳的做法**（SQLite 自己处理 WAL）：
+更稳的做法（SQLite 自己处理 WAL）：
 
 ```bash
 sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
@@ -162,35 +150,29 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 ### 插件自己的备份是安全的
 
-插件生成的备份用 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验失败会自动删除该备份并告警——所以**不会留下坏备份**。
-
----
+插件生成的备份用 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验失败会自动删除该备份并告警——所以不会留下坏备份。
 
 ## 内存溢出
 
-**症状**：`OutOfMemoryError`
+症状：`OutOfMemoryError`
 
-插件自身只占 **15–30 MB**，遇到 OOM 通常不是它导致的。但如果要排除：
+插件自身只占 15–30 MB，遇到 OOM 通常不是它导致的。但如果要排除：
 
 1. 把 `general.auto-save-interval` 从 5 分钟调到 10–15 分钟
 2. 关掉自动备份：`general.backup.enabled: false`
 3. PlaceholderAPI 的解析结果自带 30 秒缓存，不用调整
 
-> `database.mysql.pool-size` 是**死键**——插件用单连接，没有连接池，改它没效果。
-
----
+> `database.mysql.pool-size` 是死键——插件用单连接，没有连接池，改它没效果。
 
 ## 计分板上名次是空的
 
-**这是设计如此，不是 bug。**
+这是设计如此，不是 bug。
 
 `%lle_rank%` 和 `%lle_coins_earned%` 走异步补读：首次读到时返回空串，后台查完再填充。
 
 名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick。
 
-**几秒后会自动补上。** 如果一直空着，看 [占位符](Placeholders) 页。
-
----
+几秒后会自动补上。 如果一直空着，看 [占位符](Placeholders) 页。
 
 ## 提交 Bug 时要带什么
 

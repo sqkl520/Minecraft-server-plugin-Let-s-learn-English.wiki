@@ -4,19 +4,15 @@
 
 分两组：玩家用的 `/le`，管理员用的 `/lea`。
 
----
+## 权限先说明
 
-## 一句话先说清权限
-
-**`/le` 一族没有权限门**，所有玩家默认都能用。要关功能请用 `config.yml` 里的**模块开关**（`word-system.enabled` / `duel.enabled` 等）。
+`/le` 一族没有权限门，所有玩家默认都能用。要关功能请用 `config.yml` 里的模块开关（`word-system.enabled` / `duel.enabled` 等）。
 
 整张玩家命令表里真正受权限节点控制的只有两行：`/le load_scenario` 和 `/le duel cancel`。
 
-在 LuckPerms 里给玩家配 `letslearnenglish.*` 节点**不会有任何效果**——那些功能本来就没检查过权限。
+在 LuckPerms 里给玩家配 `letslearnenglish.*` 节点不会有任何效果——那些功能本来就没检查过权限。
 
-> 早期版本的文档让人配 `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*` 四个节点。**这四个节点从未被代码检查过**，已在 R12 移除。如果你配过，可以安全删掉——删与不删行为完全一致。
-
----
+> 早期版本的文档让人配 `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*` 四个节点。这四个节点从未被代码检查过，已在 R12 移除。如果你配过，可以安全删掉——删与不删行为完全一致。
 
 ## 玩家命令 `/le`
 
@@ -33,19 +29,19 @@
 | `/le review` | 查看待复习单词并开始复习 |
 | `/le wrong` | 查看错题本（答错 3+ 次的词） |
 
-**答题模式**：
+答题模式：
 
 | 参数 | 模式 | 玩法 |
 |---|---|---|
 | `spelling` | 拼写 | 看中文，输入英文单词 |
-| `choice` | 选择 | 看中文，从 4 个选项里选（**无参时的默认**） |
+| `choice` | 选择 | 看中文，从 4 个选项里选（无参时的默认） |
 | `fill_blank` | 填空 | 看英文句子，填入缺失的词 |
 
 > 旧名 `fill-blank`（连字符）仍然兼容读取。
 
-**词库名**：`beginner` / `intermediate` / `advanced`
+词库名：`beginner` / `intermediate` / `advanced`
 
-```bash
+```text
 /le word beginner choice        # 初级词库，选择题
 /le word intermediate spelling  # 中级词库，拼写
 ```
@@ -60,9 +56,9 @@
 | `/le save_scenario <名称>` | 把当前对话导出成分享码 |
 | `/le load_scenario <编码>` | 导入别人分享的场景码 |
 
-**内置场景**：`airport`（机场值机）、`restaurant`（餐厅点餐）、`shopping`（购物）、`hotel`（酒店入住）、`hospital`（医院就诊）、`free_talk`（自由对话）
+内置场景：`airport`（机场值机）、`restaurant`（餐厅点餐）、`shopping`（购物）、`hotel`（酒店入住）、`hospital`（医院就诊）、`free_talk`（自由对话）
 
-```bash
+```text
 /le dialogue restaurant
 ```
 
@@ -73,7 +69,7 @@
 | `/le progress` 或 `/le profile` | 查看自己的主页 |
 | `/le profile <玩家名>` | 查看他人主页（对方隐身则被拒） |
 | `/le stats` | 同上，打开个人主页 GUI |
-| `/le stats <玩家名>` | **纯文本**战绩（可在控制台执行，见下） |
+| `/le stats <玩家名>` | 纯文本战绩（可在控制台执行，见下） |
 | `/le leaderboard` | 排行榜 |
 | `/le challenge` | 今日挑战进度 |
 | `/le square [模式]` | 英语广场（`feed` / `weekly` / `monthly` / `alltime` / `all`） |
@@ -86,27 +82,25 @@
 | `/le guide` | 新手引导进度 |
 | `/le help` | 帮助 |
 
----
-
 ## `/le stats <玩家名>`（控制台可执行）
 
-这条命令和别的**不一样**——它是纯文本输出、无 GUI、**支持控制台调用**。
+这条命令和别的不一样——它是纯文本输出、无 GUI、支持控制台调用。
 
 ### 为什么会有它
 
-服主想通过 QQ 机器人让玩家查战绩。机器人是以**控制台身份**执行命令的，而普通的 `/le stats` 是开 GUI——控制台既开不了界面，GUI 内容也回传不到 QQ 群。
+服主想通过 QQ 机器人让玩家查战绩。机器人是以控制台身份执行命令的，而普通的 `/le stats` 是开 GUI——控制台既开不了界面，GUI 内容也回传不到 QQ 群。
 
 所以单独做了这条纯文本路径。
 
 ### 用法
 
-```
+```text
 /le stats Steve
 ```
 
 输出形如：
 
-```
+```text
 ===== Steve 的学习战绩 =====
 学习总分: 12480
 答对 / 答错: 1032 / 178
@@ -115,18 +109,18 @@
 成就: 3/22
 ```
 
-**不带颜色码**（QQ 侧显示 `§6` 是乱码）。
+不带颜色码（QQ 侧显示 `§6` 是乱码）。
 
 ### 隐私
 
 玩家查他人的时候，如果对方关掉了「展示于广场」或「展示学习结果」，会看到：
 
-```
+```text
 ===== Steve 的学习战绩 =====
 该玩家已隐藏战绩
 ```
 
-**控制台查不受这两道门限制**——否则服主自己都查不了。
+控制台查不受这两道门限制——否则服主自己都查不了。
 
 ### 与 `/le stats`（无参）的区别
 
@@ -136,9 +130,7 @@
 | 控制台 | ✗ 拒绝 | ✓ 可用 |
 | 参数 | 无 | 必须 1 个玩家名 |
 
-**无参形式一字未改**，仍然是打开 GUI。
-
----
+无参形式一字未改，仍然是打开 GUI。
 
 ## 管理员命令 `/lea`
 
@@ -161,7 +153,7 @@
 
 ### 重置玩家数据是两段式
 
-```
+```text
 /lea reset Steve           # 第一次：只出确认提示
 /lea reset Steve confirm   # 第二次：真正执行
 ```
@@ -170,7 +162,7 @@
 
 ### 报告命令
 
-```
+```text
 /lea report Anna week      # Anna 的本周报告
 /lea report Anna lastweek  # 上周
 /lea report Anna 30d       # 最近 30 天
@@ -179,13 +171,11 @@
 
 报告落 `plugins/LetsLearnEnglish/exports/reports/`，是给家长/老师看的 TXT。
 
-> **`/lea report` 可以单独授权给老师**，不含 reset / reload / broadcast 等危险能力。这是 `letslearnenglish.report` 节点存在的意义。
-
----
+> `/lea report` 可以单独授权给老师，不含 reset / reload / broadcast 等危险能力。这是 `letslearnenglish.report` 节点存在的意义。
 
 ## 权限节点
 
-**只有三个节点，没有第四个。**
+只有三个节点，没有第四个。
 
 | 节点 | 管什么 | 默认 |
 |---|---|---|
@@ -193,11 +183,11 @@
 | `letslearnenglish.scenario.import` | `/le load_scenario`、个人场景管理 | OP |
 | `letslearnenglish.report` | `/lea report` | OP |
 
-这份表和代码里的 `hasPermission` 调用**双向一一对应**，由 `PermissionContractLintTest` 钉死——声明了不检查、或者检查了没声明，测试都会变红。
+这份表和代码里的 `hasPermission` 调用双向一一对应，由 `PermissionContractLintTest` 钉死——声明了不检查、或者检查了没声明，测试都会变红。
 
 ### LuckPerms 配置
 
-```
+```text
 # 管理员
 /lp user Admin permission set letslearnenglish.admin true
 
@@ -212,13 +202,11 @@
 /lp group teacher permission set letslearnenglish.report true
 ```
 
-**玩家功能不需要授任何权限。**
-
----
+玩家功能不需要授任何权限。
 
 ## 模块开关
 
-想关掉某个功能，改 `config.yml` 里的开关，**不是权限**：
+想关掉某个功能，改 `config.yml` 里的开关，不是权限：
 
 | 开关 | 关掉后 |
 |---|---|
@@ -233,14 +221,12 @@
 | `class-system.enabled` | 班级功能关闭 |
 | `onboarding.enabled` | 新手引导关闭 |
 
-这些都是**点读**的，`/lea reload` 后立即生效，不用重启。
+这些都是点读的，`/lea reload` 后立即生效，不用重启。
 
-> 关掉功能**不会删数据**。重新开启后玩家的进度、成就、连击都还在。
-
----
+> 关掉功能不会删数据。重新开启后玩家的进度、成就、连击都还在。
 
 ## Tab 补全
 
-`/le` 和 `/lea` 都支持 tab 补全。补全候选会**按模块开关和权限过滤**——关掉的功能不会出现在候选里，没权限的子命令也不会。
+`/le` 和 `/lea` 都支持 tab 补全。补全候选会按模块开关和权限过滤——关掉的功能不会出现在候选里，没权限的子命令也不会。
 
 答题模式的补全顺序固定为 `spelling` → `choice` → `fill_blank`。

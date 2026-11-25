@@ -1,20 +1,16 @@
 # Let's Learn English!
 
-**A server-side English learning plugin for Minecraft** — vocabulary quizzes, spaced repetition, AI conversation practice, and teacher reports. Players install nothing.
+A server-side English learning plugin for Minecraft — vocabulary quizzes, spaced repetition, AI conversation practice, and teacher reports. Players install nothing.
 
 [简体中文](Home) | [English](Home-EN)
-
----
 
 ## What this is
 
 A plugin for Minecraft servers (Paper 1.21.4 – 1.21.11) that turns English learning into in-game gameplay: answer words correctly to earn coins, chain correct answers for combo multipliers, wrong words automatically enter a spaced-repetition queue, plus leaderboards, seasons, and AI conversation practice.
 
-**Players install nothing.** Drop it in the server and it runs.
+Players install nothing. Drop it in the server and it runs.
 
 > ⚠️ This is a plugin built by a high-school student with AI assistance (vibe coding), still in early development. Issues and suggestions are welcome via [Issues](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/issues).
-
----
 
 ## Quick start
 
@@ -23,7 +19,7 @@ A plugin for Minecraft servers (Paper 1.21.4 – 1.21.11) that turns English lea
 | Server version | Use this build | Java |
 |---|---|---|
 | 1.21.4 – 1.21.11 | standard build | Java 21 |
-| 26.x and later | the `-mc26` build | **Java 25** |
+| 26.x and later | the `-mc26` build | Java 25 |
 
 Picking wrong typically shows up as `Unsupported class file major version` on startup, or the version line says `26.x detected` but the plugin never loads.
 
@@ -33,7 +29,7 @@ Drop the JAR into `plugins/` and restart the server.
 
 ### 3. Verify
 
-```
+```text
 /lea info
 ```
 
@@ -41,23 +37,19 @@ It should print the version, server compatibility, and database type.
 
 ### 4. Optionally, connect it to anything
 
-Vault (coin rewards) and PlaceholderAPI (`%lle_*%` placeholders) are both **optional** — the plugin works fine without them. To hook up scoreboards, leaderboards, or tab lists, see [Integrations](Integrations-EN).
-
----
+Vault (coin rewards) and PlaceholderAPI (`%lle_*%` placeholders) are both optional — the plugin works fine without them. To hook up scoreboards, leaderboards, or tab lists, see [Integrations](Integrations-EN).
 
 ## Documentation
 
 | Page | Covers |
 |---|---|
-| **[Installation](Installation-EN)** | Requirements, install steps, how to add Vault / PlaceholderAPI |
-| **[Configuration](Configuration-EN)** | Every section of `config.yml`, what `/lea reload` actually reloads |
-| **[Commands](Commands-EN)** | `/le` player commands, `/lea` admin commands, permission nodes |
-| **[Placeholders](Placeholders-EN)** | All 20 PAPI placeholders, privacy rules, performance notes |
-| **[Integrations](Integrations-EN)** | TAB lists, AJLeaderboards, databases and proxies |
-| **[Troubleshooting](Troubleshooting-EN)** | Load failures, broken GUIs, MySQL errors, corrupted databases |
-| **[Maintenance](Maintenance-EN)** | Upgrade flow, the WAL backup trap, uninstalling |
-
----
+| [Installation](Installation-EN) | Requirements, install steps, how to add Vault / PlaceholderAPI |
+| [Configuration](Configuration-EN) | Every section of `config.yml`, what `/lea reload` actually reloads |
+| [Commands](Commands-EN) | `/le` player commands, `/lea` admin commands, permission nodes |
+| [Placeholders](Placeholders-EN) | All 20 PAPI placeholders, privacy rules, performance notes |
+| [Integrations](Integrations-EN) | TAB lists, AJLeaderboards, databases and proxies |
+| [Troubleshooting](Troubleshooting-EN) | Load failures, broken GUIs, MySQL errors, corrupted databases |
+| [Maintenance](Maintenance-EN) | Upgrade flow, the WAL backup trap, uninstalling |
 
 ## FAQ
 
@@ -66,15 +58,13 @@ Vault (coin rewards) and PlaceholderAPI (`%lle_*%` placeholders) are both **opti
 | Do I need Vault? | Only if you want coin rewards. Without it, every coin feature is skipped cleanly — no errors |
 | Do I need PlaceholderAPI? | Only if you want to show learning progress on scoreboards or tab lists |
 | Do players need a client mod? | No. Pure server-side plugin |
-| Does it support Spigot / Purpur / Folia? | **Not guaranteed.** Only verified on Paper |
+| Does it support Spigot / Purpur / Folia? | Not guaranteed. Only verified on Paper |
 | Can I edit the word bank? | Yes — `words/*.yml`, then `/lea reload` |
 | Where is data stored? | SQLite by default (`plugins/LetsLearnEnglish/playerdata.db`), MySQL optional |
-| How do I back up the database? | **Stop the server first.** WAL is enabled; copying only the `.db` file misses unmerged transactions — see [Maintenance](Maintenance-EN) |
+| How do I back up the database? | Stop the server first. WAL is enabled; copying only the `.db` file misses unmerged transactions — see [Maintenance](Maintenance-EN) |
 | Does it support multiple servers? | Yes, but you must use MySQL and keep all servers' clocks in sync — see [Configuration](Configuration-EN) |
 | Does the AI chat cost money? | Yes. It calls the DeepSeek API, billed per use. If you don't need AI, don't configure it |
 | Why is my rank sometimes blank on the scoreboard? | Ranks are read asynchronously; the first read returns an empty string and fills in once loaded |
-
----
 
 ## Features
 
@@ -93,17 +83,13 @@ DeepSeek-powered conversation practice with daily turn limits and cooldowns.
 ### Administration
 Parent/teacher learning reports (TXT export), CSV data export, a web statistics panel.
 
----
-
 ## Supported versions
 
-**Explicitly supported**: Paper 1.21.4 – 1.21.11 (Java 21); Paper 26.x (requires the `-mc26` build and Java 25)
+Explicitly supported: Paper 1.21.4 – 1.21.11 (Java 21); Paper 26.x (requires the `-mc26` build and Java 25)
 
-**Not guaranteed**: Spigot / Purpur / Folia / other forks
+Not guaranteed: Spigot / Purpur / Folia / other forks
 
 The lower bound comes from the paper-api version the plugin compiles against; the upper bound comes from the target Java version (Paper 26.x and later require Java 25 — class major 69 — which Java 21 cannot read).
-
----
 
 ## Links
 
