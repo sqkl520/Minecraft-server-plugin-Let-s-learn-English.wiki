@@ -2,11 +2,9 @@
 
 [简体中文](Integrations) | [English](Integrations-EN)
 
-本插件通过 PlaceholderAPI 和 Vault 对外提供数据，所以任何读 PAPI 的插件都能接。
+本插件通过 PlaceholderAPI 和 Vault 对外提供数据，任何读 PAPI 的插件都能接。
 
-以下方案的维护状态均已核实。
-
-> 核实时间：2026 年 11 月。插件生态变化快，看到这篇时请先确认对方是否还在维护。
+> 维护状态核实于 2026 年 11 月。插件生态变化快，看到这篇时请先确认对方是否还在维护。核实方法和它的盲区见文末。
 
 ## 一、Tab 栏 / 计分板
 
@@ -30,9 +28,7 @@ header-footer:
 
 ### 必须调刷新间隔（重要）
 
-TAB 默认 `default-refresh-interval: 500`（毫秒）。也就是说每秒解析 2 次，一块挂 20 人的 Tab 榜 = 每秒 40 次 PAPI 解析，全在主线程。
-
-学习数据本来变化就慢，500ms 刷新毫无意义还白烧 CPU。一定要单独调高：
+TAB 默认 `default-refresh-interval: 500`（毫秒），每秒解析 2 次。一块挂 20 人的 Tab 榜 = 每秒 40 次 PAPI 解析，全在主线程。学习数据本来变化就慢，500ms 刷新白烧 CPU，一定要按占位符单独调高：
 
 ```yaml
 placeholder-refresh-intervals:
@@ -43,13 +39,11 @@ placeholder-refresh-intervals:
   "%lle_accuracy%": 5000
 ```
 
-本插件的缓存能挡住数据库压力，但调高间隔能省下主线程的解析开销。
+本插件的缓存能挡住数据库压力，调高间隔省的是主线程的解析开销。
 
 ### 首次加载会空一下
 
-`%lle_rank%` 和 `%lle_coins_earned%` 是异步补读的。第一次加载时那两格是空的，几秒后自动补上。
-
-这是设计如此——名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick。详见 [占位符](Placeholders)。
+`%lle_rank%` 和 `%lle_coins_earned%` 是异步补读的。第一次加载时那两格是空的，几秒后自动补上。名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick，所以只能异步。详见 [占位符](Placeholders)。
 
 ## 二、排行榜
 
@@ -61,7 +55,7 @@ placeholder-refresh-intervals:
 
 > "Can be used to make leaderboards from basically any plugin, it just needs to have a PAPI placeholder that returns a number."
 
-也就是说它会自己扫全服玩家、定期抓我们的占位符建榜。我们不需要自己实现 top-N 占位符——那是重复造轮子，而且做出来还不如它好用。
+它会自己扫全服玩家、定期抓我们的占位符建榜，我们不用自己实现 top-N 占位符——重复造轮子，做出来还不如它好用。
 
 ### 怎么接
 
@@ -73,7 +67,7 @@ placeholder-refresh-intervals:
    /ajlb add %lle_accuracy_raw%
    ```
 3. 用它的占位符显示：
-```
+```text
    %ajlb_lb_<board>_1_alltime_name%     → 第 1 名是谁
    %ajlb_lb_<board>_1_alltime_value%    → 第 1 名多少分
    %ajlb_position_<board>_alltime%      → 我自己第几
@@ -83,9 +77,7 @@ placeholder-refresh-intervals:
 
 ### 坑：必须用 `_raw`
 
-它只认纯数字占位符。`%lle_accuracy%` 返回 `85.3%`（带百分号）、`%lle_achievements%` 返回 `3/22`（带斜杠），这两个它解析不了，会静默失败。
-
-做排行榜时一律用 `%lle_accuracy_raw%` / `%lle_achievements_raw%`。
+它只认纯数字占位符，做排行榜时一律用 `%lle_accuracy_raw%` / `%lle_achievements_raw%`：`%lle_accuracy%` 返回 `85.3%`（带百分号）、`%lle_achievements%` 返回 `3/22`（带斜杠），这两种它解析不了，会静默失败。
 
 ### 展示位置
 
@@ -97,9 +89,7 @@ placeholder-refresh-intervals:
 
 ### 它解决什么问题
 
-本插件没有丰富的自定义事件（准确说：1.0.7 起有了三个事件，但仍然有限）。所以没法直接告诉别的插件「这个玩家刚学会一个词」。
-
-ConditionalEvents 的 `repetitive` 事件按 tick 周期读 PAPI 占位符做比较，等于用轮询模拟了事件：
+本插件有三个自定义 Bukkit 事件——`PlayerWordLearnedEvent` / `PlayerQuizCompleteEvent` / `PlayerAchievementUnlockEvent`，能写监听器的插件可以直接接。ConditionalEvents 本身只读 PAPI，接不了事件，所以它的 `repetitive` 事件按 tick 周期读占位符做比较，等于用轮询模拟了事件：
 
 ```yaml
 # 连续签到 7 天 → 发奖励
@@ -116,10 +106,8 @@ streak_reward:
 ### 代价
 
 - 延迟：最快也是秒级，不是即时
-- 主线程开销：每次检查都是一次 PAPI 解析
-- 空串问题：`%lle_rank%` 等异步占位符首次读是空串，条件比较会失败
-
-所以 `repetitive_time` 不要设太小（建议 ≥ 600 tick），且别用异步占位符做条件。
+- 主线程开销：每次检查都是一次 PAPI 解析，所以 `repetitive_time` 建议 ≥ 600 tick
+- 空串：`%lle_rank%` 等异步占位符首次读是空串，条件比较会失败，别拿它们做条件
 
 ## 四、RPG 等级 / 技能
 
@@ -129,13 +117,15 @@ streak_reward:
 
 把「学英语」变成服务器的战斗力：答对一题给 RPG 技能经验。
 
+### 写代码调 API
+
 它提供 Maven Central 构件 `dev.aurelium:auraskills-api-bukkit:2.3.3`，可以写一个小插件调：
 
 ```java
 AuraSkillsApi.get().getUser(uuid).addSkillXp(Skills.FARMING, 100);
 ```
 
-这需要写代码，不是纯配置能搞定的。如果你不想写插件，用下面的 ConditionalEvents 方案。
+这需要写代码，不是纯配置能搞定的。不想写插件就用下面的方案。
 
 ### 纯配置方案（不写代码）
 
@@ -182,9 +172,7 @@ Vault 已接入，不需要额外配置。
 
 ### 金币只有产出没有消耗
 
-现在的设计是「答题给币、签到给币、挑战给币、赛季结算给币」，没有任何消耗池。长期跑必然通胀。
-
-建议接一个商店插件给金币出口：
+现在的设计是「答题给币、签到给币、挑战给币、赛季结算给币」，没有任何消耗池，长期跑必然通胀。建议接一个商店插件给金币出口：
 
 | 插件 | 说明 | 维护状态 |
 |---|---|---|
@@ -226,7 +214,7 @@ Vault 已接入，不需要额外配置。
 
 #### 我们这一侧要做什么
 
-本插件从 1.0.7 起提供了 `/le stats <玩家名>` 纯文本战绩命令，支持控制台调用：
+本插件提供了 `/le stats <玩家名>` 纯文本战绩命令，支持控制台调用：
 
 ```text
 /le stats Steve
@@ -240,4 +228,4 @@ Vault 已接入，不需要额外配置。
 
 本页所有「维护状态」都用 GitHub API 的 `pushed_at` 核实过，不是看网页上的「最后更新」。
 
-注意：`pushed_at` 会骗人。go-cqhttp 的 `pushed_at` 是 2026-10-20（看着还在维护），但它的最后一个发行版是 2023-10-09。判断一个项目死没死，看发行版时间，不是提交时间。
+但 `pushed_at` 会骗人。go-cqhttp 的 `pushed_at` 是 2026-10-20（看着还在维护），最后一个发行版却是 2023-10-09。判断一个项目死没死，看发行版时间，不是提交时间。

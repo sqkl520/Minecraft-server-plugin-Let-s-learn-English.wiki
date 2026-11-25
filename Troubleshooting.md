@@ -20,7 +20,7 @@ java -version
 
 ### 2. 服务端不是 Paper
 
-```
+```text
 version
 ```
 
@@ -32,7 +32,7 @@ version
 
 ### 4. JAR 不完整
 
-正常的 JAR 约 3 MB（含 shade 进去的 MySQL 驱动）。如果只有 0.7 MB，说明下载不完整或构建时 shade 没跑。
+正常的 JAR 约 3.4 MB（含 shade 进去的 MySQL 驱动）。如果只有 1 MB 左右，说明下载不完整或构建时 shade 没跑。
 
 ```bash
 unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
@@ -59,31 +59,33 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 
 症状：倒计时重复、答对没反馈、关掉 GUI 后没法在聊天栏答题。
 
+### 检查模块开关
+
+`word-system.enabled: false` 时所有入口被拒绝，提示 `module.disabled`。
+
+### 检查上限
+
+| 上限 | 默认 | 到达后 |
+|---|---|---|
+| `word-system.daily-limit` | 50 | 仍可答题，但不再发金币 |
+| `money.daily-cap` | 500 | 同样只停金币，学习不受影响 |
+
+### 检查聊天过滤插件
+
+ChatControl 这类插件会拦答题输入，把答题频道加进白名单。
+
 ### 开调试
+
+答题段没有单独的调试开关。判分异常、词库加载、配置审计这些走的是固定 `WARNING`，不随配置开关。`ai-chat.debug` 只管 AI 对话那条链路：
 
 ```yaml
 ai-chat:
   debug: true
 ```
 
-然后 `/lea reload`，观察控制台。
+改完 `/lea reload`，观察控制台。
 
 > `general.debug` 已废弃，改了没效果。
-
-### 检查聊天过滤插件
-
-ChatControl 这类插件可能拦截答题输入。把答题频道加进白名单。
-
-### 检查上限
-
-| 上限 | 到达后的行为 |
-|---|---|
-| `word-system.daily-limit`（默认 50） | 仍可答题，但不再发金币 |
-| `money.daily-cap`（默认 500） | 同样只停金币，学习不受影响 |
-
-### 检查模块开关
-
-`word-system.enabled: false` 时所有入口被拒绝，提示 `module.disabled`。
 
 ## 成就解不开
 
@@ -115,7 +117,7 @@ database:
 
 1. MySQL 在跑吗
 2. 用户名密码对吗
-3. 数据库 `letslearnenglish` 建了吗（插件不会自动建）
+3. `letslearnenglish` 库建了吗
 4. 防火墙放行 3306 了吗
 5. `ClassNotFoundException: com.mysql.cj.jdbc.Driver` → 确认用的是官方发布的 JAR；自己构建的话检查 `maven-shade-plugin` 的 `shade-mysql-driver` 有没有执行
 
@@ -166,13 +168,9 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 ## 计分板上名次是空的
 
-这是设计如此，不是 bug。
+这是设计如此，不是 bug。`%lle_rank%` 和 `%lle_coins_earned%` 走异步补读：首次读到时返回空串，后台查完再填充——名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick。几秒后自动补上。
 
-`%lle_rank%` 和 `%lle_coins_earned%` 走异步补读：首次读到时返回空串，后台查完再填充。
-
-名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick。
-
-几秒后会自动补上。 如果一直空着，看 [占位符](Placeholders) 页。
+一直空着的话，看 [占位符](Placeholders) 页的缓存与异步补读一节。
 
 ## 提交 Bug 时要带什么
 

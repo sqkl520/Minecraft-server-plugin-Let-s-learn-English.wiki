@@ -6,9 +6,7 @@ Minecraft 服务端英语学习插件 — 单词测验、间隔重复、AI 对�
 
 ## 这是什么
 
-一个给 Minecraft 服务器（Paper 1.21.4 – 1.21.11）用的服务端插件，把英语学习做成游戏内的玩法：答对单词得金币、连续学习有连击加成、错词自动进入复习队列、有排行榜和赛季、还有 AI 对话练习。
-
-玩家不需要装任何东西，装进服务端就跑。
+一个给 Minecraft 服务器（Paper 1.21.4 – 1.21.11）用的服务端插件，把英语学习做成游戏内的玩法：答对单词得金币、连续学习有连击加成、错词自动进入复习队列、有排行榜和赛季、还有 AI 对话练习。装进服务端就跑。
 
 > ⚠️ 这是一个高中生用 AI 辅助开发（vibe coding）的插件，处于早期开发中。有问题或建议欢迎提 [Issue](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/issues)。
 
@@ -23,11 +21,9 @@ Minecraft 服务端英语学习插件 — 单词测验、间隔重复、AI 对�
 
 选错了的典型症状是启动时报 `Unsupported class file major version`，或者版本那一行显示 `26.x detected` 但插件没加载。
 
-### 2. 装
+### 2. 装并验证
 
-把 JAR 丢进 `plugins/`，重启服务器。
-
-### 3. 验证
+把 JAR 丢进 `plugins/`，重启服务器，然后：
 
 ```text
 /lea info
@@ -35,9 +31,7 @@ Minecraft 服务端英语学习插件 — 单词测验、间隔重复、AI 对�
 
 应该打印出版本号、服务端兼容性和数据库类型。
 
-### 4. 可选：接什么都行
-
-Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选的，不装也能正常玩。想接计分板、排行榜、Tab 栏，见 [插件联动](Integrations)。
+Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选的，不装也能正常玩，金币相关功能自动跳过、不报错。想接计分板、排行榜、Tab 栏，见 [插件联动](Integrations)。
 
 ## 文档导航
 
@@ -55,10 +49,7 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 
 | 问题 | 简短答案 |
 |---|---|
-| 要不要装 Vault？ | 不要金币奖励就不用装。不装时所有金币相关功能自动降级，不会报错 |
-| 要不要装 PlaceholderAPI？ | 想在计分板 / Tab 栏显示学习进度才需要 |
 | 玩家要装客户端 mod 吗？ | 不用，纯服务端插件 |
-| 支持 Spigot / Purpur / Folia 吗？ | 不保证。只在 Paper 上验证过 |
 | 词库能自己改吗？ | 能。`words/*.yml`，改完 `/lea reload` |
 | 数据存哪？ | 默认 SQLite（`plugins/LetsLearnEnglish/playerdata.db`），可切 MySQL |
 | 怎么备份数据库？ | 停服后再备份。开了 WAL，只拷 `.db` 会漏掉未合并的事务，见 [更新与维护](Maintenance) |
@@ -68,28 +59,23 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 
 ## 功能一览
 
-### 学习
-三种答题模式（拼写 / 选择 / 填空）、艾宾浩斯间隔复习、错题本、词库 1357 词（beginner / intermediate / advanced 三档）。
+| 模块 | 内容 |
+|---|---|
+| 学习 | 三种答题模式（拼写 / 选择 / 填空）、艾宾浩斯间隔复习、错题本、词库 1357 词（beginner / intermediate / advanced 三档） |
+| 激励 | 金币奖励（需 Vault）、每日签到、连续学习连击、22 个成就、每日挑战、赛季系统（30 天结算） |
+| 社交 | 学习广场（动态流 + 鼓励）、单词对决（PvP 答题）、班级系统（老师建班） |
+| AI | DeepSeek 驱动的对话练习，有每日轮次限制和冷却 |
+| 管理 | 家长老师学习报告（导出 TXT）、CSV 数据导出、Web 统计面板 |
 
-### 激励
-金币奖励（需 Vault）、每日签到、连续学习连击、22 个成就、每日挑战、赛季系统（30 天结算）。
-
-### 社交
-学习广场（动态流 + 鼓励）、单词对决（PvP 答题）、班级系统（老师建班）。
-
-### AI
-DeepSeek 驱动的对话练习，有每日轮次限制和冷却。
-
-### 管理
-家长老师学习报告（导出 TXT）、CSV 数据导出、Web 统计面板。
+赛季、班级、Web 统计面板默认关闭，需在 `config.yml` 里显式开启。
 
 ## 支持的版本
 
-明确支持：Paper 1.21.4 – 1.21.11（Java 21）；Paper 26.x（需 `-mc26` 包 + Java 25）
+明确支持：Paper 1.21.4 – 1.21.11（普通包 + Java 21）、Paper 26.x（`-mc26` 包 + Java 25），选包方式见上面的表格。
 
 **不保证**：Spigot / Purpur / Folia / 其他分支
 
-下限由编译用的 paper-api 版本决定，上限由目标 Java 版本决定（Paper 26.x 起要求 Java 25，class major 69，Java 21 读不了）。
+下限由编译用的 paper-api 版本决定，上限由目标 Java 版本决定。paper-api 1.21.4 编出的代码在 1.21.4 – 1.21.11 全线可跑，因为 Bukkit API 只做加法；Paper 26.x 起要求 Java 25（class major 69），Java 21 读不了。
 
 ## 相关链接
 

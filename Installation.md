@@ -12,13 +12,11 @@
 | Java | Java 21 | Java 21 |
 | 内存 | 服务端分配 2 GB 以上 | 4 GB 以上 |
 
-插件自身约占用 15–30 MB 内存、5 MB 磁盘（含内置的 MySQL JDBC 驱动）。所有定时任务都在异步执行，不会卡主线程。
+插件自身约占用 15–30 MB 内存、5 MB 磁盘（含内置的 MySQL JDBC 驱动）。落库、榜单刷新、数据库备份都在异步线程跑。
 
 ### 为什么只保证 Paper
 
-代码直接用了 Paper 专属的 API：Adventure 的 `Component` / `Title` / `LegacyComponentSerializer`，以及 Paper 的 `Server#getMinecraftVersion()`。这些在 Spigot 上不存在，加载时会直接 `NoSuchMethodError` 或 `NoClassDefFoundError`。
-
-所以 **Spigot / Purpur / Folia 都不保证能用**。
+代码直接用了 Paper 专属的 API：Adventure 的 `Component` / `Title` / `LegacyComponentSerializer`，以及 Paper 的 `Server#getMinecraftVersion()`。这些在 Spigot 上不存在，加载时会直接 `NoSuchMethodError` 或 `NoClassDefFoundError`，所以 **Spigot / Purpur / Folia 都不保证能用**。
 
 ## 2. 选对 JAR
 
@@ -92,7 +90,7 @@ chown -R <运行服务的用户>:<同组> plugins/LetsLearnEnglish/
 
 ## 4. 可选依赖
 
-没有硬性必需依赖。 插件可独立运行。
+插件没有硬性依赖，可以独立运行。
 
 | 插件 | 用途 | 不装的后果 |
 |---|---|---|
@@ -103,19 +101,13 @@ chown -R <运行服务的用户>:<同组> plugins/LetsLearnEnglish/
 
 ### 4.1 装 Vault
 
-1. 下载 [Vault](https://www.spigotmc.org/resources/vault.34315/) 放进 `plugins/`
-2. 装一个经济插件（EssentialsX、CMI 等）
-3. 重启
+下载 [Vault](https://www.spigotmc.org/resources/vault.34315/) 和一个经济插件（EssentialsX、CMI 等）放进 `plugins/`，重启。
 
-注意：`config.yml` 里 `progress-system.rewards.types.money.enabled` 默认是 `false`。装好 Vault 之后要手动改成 `true` 才会发金币。这是有意的，先让服主确认再开。
+`config.yml` 里 `progress-system.rewards.types.money.enabled` 默认是 `false`，装好 Vault 之后要手动改成 `true` 才会发金币。这是有意的，先让服主确认再开。
 
 ### 4.2 装 PlaceholderAPI
 
-1. 下载 [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) 放进 `plugins/`
-2. 重启
-3. 本插件会自动注册 `lle` 扩展，日志里会打印 `PlaceholderAPI expansion registered`
-
-用 `/papi list` 能看到 `lle` 就说明接上了。具体占位符见 [占位符](Placeholders) 页。
+下载 [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) 放进 `plugins/` 重启。本插件会自动注册 `lle` 扩展，日志里打印 `PlaceholderAPI expansion registered`；用 `/papi list` 能看到 `lle` 就说明接上了，具体占位符见 [占位符](Placeholders) 页。
 
 ## 5. 数据库选择
 
@@ -123,7 +115,7 @@ chown -R <运行服务的用户>:<同组> plugins/LetsLearnEnglish/
 
 ### SQLite（默认）
 
-不需要任何配置。数据在 `plugins/LetsLearnEnglish/playerdata.db`。
+数据在 `plugins/LetsLearnEnglish/playerdata.db`。
 
 备份注意：插件开了 WAL 模式，`playerdata.db` 不是完整数据库——未合并的事务在 `playerdata.db-wal` 里。停服后再备份，只拷 `.db` 会静默丢数据。详见 [更新与维护](Maintenance)。
 

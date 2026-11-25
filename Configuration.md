@@ -6,23 +6,23 @@
 
 ## 一、改完要重载什么
 
-大部分配置改完执行 `/lea reload` 就生效，**但有一批键只在启动时读一次，必须重启**。
+`/lea reload` 覆盖大部分配置，但有一批键只在启动时读一次，改了必须重启。
 
 ### `/lea reload` 会重载的
 
 - `config.yml` 的大部分段（含所有模块开关 `enabled`）
 - `ai_config.yml` 的 `api-key`、`ai-chat.*`、场景文件
 - `achievements-config.yml`
-- `messages/zh.yml` 和 `messages/en.yml`（含版本落后时的合并式升级）
+- `messages/zh.yml` 和 `messages/en.yml`（版本落后时合并式升级）
 - `words/` 下所有词库
 - GUI 布局与音效缓存
 - 统计服务（`statistics-server.*`，reload 会重启 HTTP 服务）
 
-### 必须重启才生效的（重要）
+### 必须重启才生效的
 
 | 配置键 | 为什么 |
 |---|---|
-| `general.auto-save-interval` | 保存任务的周期在排程时固定，reload 不重排 |
+| `general.auto-save-interval` | 保存周期在排程时固定，reload 不重排 |
 | `general.backup.enabled` / `.interval` / `.max-backups` | 备份任务只在启动时排程 |
 | `general.check-updates` | 只在启动时决定是否联网检查 |
 | `daily-reminder.reminder-hours` | 小时集合在排程时固化成常量 |
@@ -33,7 +33,7 @@
 
 ### 关得掉、开不回来的开关
 
-这几个开关有个共同特征：**启动时是 `false` 的话，改回 `true` 必须重启**（因为任务根本没被排程）。
+这三个开关的定时任务只在启动时排程，所以「启动时是 `false`」意味着该任务根本没被排程，改回 `true` 也只在下次启动才生效。
 
 | 开关 | 行为 |
 |---|---|
@@ -43,7 +43,7 @@
 
 ## 二、模块开关
 
-用开关关功能，**不要用权限**（权限门只管三个管理节点，见 [命令参考](Commands)）。
+关功能用开关，不要用权限（权限节点只覆盖少数管理/内容入口，见 [命令参考](Commands)）。下表的键都是点读式，reload 即生效；关掉不删数据，重新打开后玩家进度完整。
 
 | 开关 | 关掉后 |
 |---|---|
@@ -57,10 +57,6 @@
 | `progress-system.enabled` | 排行榜、成就、奖励 |
 | `class-system.enabled` | 班级 |
 | `onboarding.enabled` | 新手引导 |
-
-都是点读的，reload 立即生效。
-
-> 关掉不删数据。 重新开启后玩家进度完整。
 
 ## 三、经济配置
 
@@ -76,9 +72,7 @@ progress-system:
         combo-bonus: true
 ```
 
-装 Vault 和真正发钱是两件事，默认关着，由服主确认后再开。
-
-改 `enabled: true` 之后，答对题、签到、每日挑战、赛季结算才会真的转账。
+装 Vault 和真正发钱是两件事。发币要三道门同时为真——`progress-system.enabled`、`progress-system.rewards.enabled`、`progress-system.rewards.types.money.enabled`（前两道默认开）——并且 Vault 在线；答对题、签到、每日挑战、赛季结算都走这道门。
 
 ### 每日上限
 
@@ -87,7 +81,7 @@ money:
   daily-cap: 500      # 每人每天最多拿 500 金币，0 = 不限制
 ```
 
-防止刷币。超过后答题照常，只是不发币，玩家会收到提示。
+防刷币。超过后答题照常，只是不发币，玩家会收到提示。
 
 ## 四、学习模式配置
 
@@ -107,13 +101,11 @@ word-system:
 
 ### 默认模式是 choice
 
-无参 `/le word` 优先用 `choice`。这是既定设计——选择题对新手最友好。
-
-三个模式全关时，`/le word` 会回「没有可用的学习模式」。
+无参 `/le word` 默认用 `choice`；`choice` 被关时按 `spelling` → `fill_blank` 回落，三个全关则回 `word.no-modes-enabled`（所有学习模式都被关闭了喵~ 请联系管理员）。
 
 ### 命名注意
 
-填空模式的规范键名是 `fill_blank`（下划线）。旧名 `fill-blank`（连字符）仍然兼容读取，新名存在时优先。
+填空模式的规范键名是 `fill_blank`（下划线），旧名 `fill-blank`（连字符）仍兼容读取，新名存在时优先。
 
 ## 五、复习系统
 
@@ -126,7 +118,7 @@ word-system:
     mastered-review-interval-days: 30  # 已掌握的词每 30 天复习一次
 ```
 
-**`intervals` 改完必须重启**（构造时固化）。
+`intervals` 和 `mastered-review-interval-days` 改完必须重启（构造时固化）。
 
 含义：答对一个词后，1 小时后该复习；再过 6 小时；再过 24 小时……答错则回到第一档。
 
@@ -137,10 +129,10 @@ ai-chat:
   enabled: true
   api-url: "https://api.deepseek.com/v1/chat/completions"
   max-tokens: 128
-  daily-limit: 20          # 每人每天轮次上限
+  daily-round-limit: 30    # 每人每天轮次上限，0 或负数 = 不限
 ```
 
-API 密钥在单独的 `ai_config.yml`（不进版本控制）：
+API 密钥在单独的 `ai_config.yml`（不进版本控制，插件不会自动生成，要自己建）：
 
 ```yaml
 api-key: "sk-your-key-here"
@@ -148,31 +140,22 @@ api-key: "sk-your-key-here"
 
 ### 不用 AI 就关掉
 
-```yaml
-ai-chat:
-  enabled: false
-```
-
-关掉后 `/le dialogue` 会被拒绝，其他功能不受影响。不需要删除密钥文件。
+把 `ai-chat.enabled` 设为 `false` 后，`/le dialogue` 会被拒绝，其他功能不受影响，密钥文件不用删。
 
 ### 关于费用
 
-AI 对话按量计费（DeepSeek 的 API）。有每日轮次上限和冷却，但配了就会花钱。
+按量计费（DeepSeek API）。每日轮次上限和冷却只是限速，配了就会花钱。
 
 ## 七、多子服时区一致性（硬性前提）
 
-开多个子服并用 MySQL 共享数据时：
+多子服共用数据时：
 
-1. 必须用 MySQL（SQLite 是单机文件，多服会互相覆盖）
+1. 必须用 MySQL——SQLite 是单机文件，多服会互相覆盖
 2. 所有子服的系统时钟必须一致
 
 ### 为什么
 
-赛季的窗口是「锚点日期 + 固定时长」纯函数推导的（本地日粒度）。所有子服必须同一个时区，否则：
-
-- 赛季边界错位：A 服认为今天是第 30 天，B 服认为是第 31 天
-- 最坏情况：一服多发一次奖励，另一服空季
-- 复习到期时间算错
+赛季窗口是「锚点日期 + 固定时长」纯函数推导的（本地日粒度），时区不一致会让赛季边界错位——A 服算今天第 30 天、B 服算第 31 天，最坏是一服多发一次奖励、另一服空季；复习到期时间也会算错。
 
 ### 怎么保证
 
@@ -185,7 +168,7 @@ timedatectl
 #   System clock synchronized: yes
 ```
 
-多子服的 `config.yml` 里 `season.anchor-date` 必须完全相同。
+多子服的 `config.yml` 里 `season.anchor-date` 必须完全相同；改 `duration-days` 或 `anchor-date` 要所有子服同步改、同时 reload。
 
 ## 八、数据库
 
@@ -193,7 +176,7 @@ timedatectl
 
 零配置。文件在 `plugins/LetsLearnEnglish/playerdata.db`。
 
-**备份必须停服**——WAL 模式下只拷 `.db` 会漏掉未合并的事务。见 [更新与维护](Maintenance)。
+**手工备份必须停服**——WAL 模式下只拷 `.db` 会漏掉未合并的事务。见 [更新与维护](Maintenance)。
 
 ### MySQL
 
@@ -203,7 +186,7 @@ database:
   mysql:
     host: localhost
     port: 3306
-    database: minecraft
+    database: letslearnenglish
     username: youruser
     password: yourpassword
     table-prefix: "lle_"
@@ -220,8 +203,9 @@ statistics-server:
   enabled: false            # 默认关闭
   bind-address: "127.0.0.1" # 只允许本机
   port: 8080
-  ip-whitelist:
+  ip-whitelist:               # 支持 CIDR
     - "127.0.0.1"
+    - "192.168.1.0/24"        # 默认值里的内网示例段
   auth:
     username: "admin"
     password: "changeme"    # ← 改掉！
@@ -236,7 +220,7 @@ statistics-server:
 
 ### 缓存为什么是 120 秒
 
-面板每次刷新要跑几条全表聚合，其中「被玩家答过的不同单词数」在 5 万玩家库上约 4.8 秒。这几条查询全程持数据库连接锁——不缓存就等于每 60 秒让全服数据库操作排队 5 秒。
+面板每次刷新要跑 5 条全表聚合，其中「被玩家答过的不同单词数」在 5 万玩家库上约 4.8 秒，5 条合计约 5.5 秒。这些查询全程持数据库唯一连接锁——不缓存就等于每 60 秒让全服数据库操作排队 5 秒多。
 
 ## 十、语言文件
 
@@ -244,9 +228,7 @@ statistics-server:
 
 ### 改了会被保留
 
-插件升级时会合并式升级语言文件：保留你改过的取值、补齐新键、保留废弃键、升级前生成 `.bak` 快照。
-
-所以你可以放心改文案，升级不会覆盖。
+插件升级时会合并式升级语言文件：保留你改过的取值、补齐新键、保留废弃键、升级前生成 `.bak` 快照。升级不会覆盖你的文案。
 
 ### 版本号别乱动
 
@@ -254,6 +236,6 @@ statistics-server:
 
 ## 完整默认配置
 
-默认配置 740+ 行，全带中文注释，以 `plugins/LetsLearnEnglish/config.yml` 为准。
+默认配置 850 行以上，全带中文注释，以 `plugins/LetsLearnEnglish/config.yml` 为准。
 
 关键段的注释里通常写明了「为什么这样设计」，遇到想改的地方先读注释。

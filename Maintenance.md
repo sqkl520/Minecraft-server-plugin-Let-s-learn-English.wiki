@@ -22,11 +22,9 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 
 ### 步骤 3：重启
 
-`stop` 然后重新启动。别用 `/reload`，数据库连接和一些周期任务不会正确重建。
+`stop` 然后重新启动。别用服务端自带的 `/reload`——数据库连接和一些周期任务不会正确重建。
 
 ## 三类配置的升级行为完全不同
-
-三者的升级行为不同：
 
 | 资产 | 升级时会发生什么 | 你改过的内容 |
 |---|---|---|
@@ -42,19 +40,19 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 
 它不做逐条合并——「服主删掉的词要不要加回来」「改过的释义以谁为准」没有正确答案，备份 + 整体替换至少是可解释、可回滚的。
 
-### 如果你改过内置词库
-
-三个选择：
-
-1. **升级后从 `words-backup-v*/` 取回你的版本，手动合并到新文件**
-2. 跳过这次覆盖：启动前把当前版本号写进 `words-version.txt`
-   > 判据是「磁盘版本 >= 内置版本」就早退，写够版本号即可。
-   > 删掉这个文件是反效果——读不出内容按 0 处理，反而触发升级。
-3. 另存为新文件名（推荐）：`words/` 下任意 `*.yml` 都会被自动发现，只有 `beginner` / `intermediate` / `advanced` 三个固定名会被覆盖。
-
 ### 备份失败时插件不会替换
 
 宁可升级不生效，也不让你在没有回滚点的情况下丢改动。控制台会打 SEVERE，提示你手工备份后删掉 `words-version.txt` 再重启（删文件 = 把磁盘版本按 0 处理，从而强制重跑升级路径）。
+
+### 如果你改过内置词库
+
+| 做法 | 怎么操作 | 结果 |
+|---|---|---|
+| 升级后手工合并 | 从 `words-backup-v*/` 取回你的版本，合并到新文件 | 改动和新版词库都保住 |
+| 跳过这次覆盖 | 启动前把当前版本号写进 `words-version.txt` | 词库保持原样，新版词库拿不到 |
+| 另存为新文件名（推荐） | 在 `words/` 下新建任意 `*.yml` | 两份词都在，且永久不会被覆盖 |
+
+跳过覆盖的判据是「磁盘版本 >= 内置版本」就早退，写够版本号即可；删掉这个文件是反效果——读不出内容按 0 处理，反而触发升级。另存新文件名之所以永久安全，是因为 `words/` 下任意 `*.yml` 都会被自动发现，只有 `beginner` / `intermediate` / `advanced` 三个固定名会被覆盖。
 
 ## 日常维护
 
@@ -73,7 +71,7 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 
 插件开了 WAL 模式，`playerdata.db` 不是完整数据库——未合并的事务在 `playerdata.db-wal` 里。
 
-**只拷 `.db` 会静默丢数据**，而且不会有任何报错。你以为备份成功了，恢复时才发现最近的数据没了。
+**只拷 `.db` 会静默丢数据**，不报任何错，恢复时才发现最近的数据没了。
 
 ### 正确做法
 
@@ -98,7 +96,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.bak'"
 
 SQLite 的 `DELETE` / `UPDATE` 只把页面标记为可复用，不归还操作系统。`ai_chat_history`、`social_feed`、`word_progress` 这些持续增删的表长期跑下来，`playerdata.db` 只涨不缩。
 
-**不要和自动备份混淆**：自动备份是 `VACUUM INTO`，生成副本文件，主库一个字节都不变，所以回收不了空洞。整理必须用就地 `VACUUM`。
+自动备份回收不了这些空洞：`VACUUM INTO` 只生成副本文件，主库一个字节都不变。整理必须用就地 `VACUUM`。
 
 ### 手动步骤（建议停机维护窗口做）
 
@@ -121,7 +119,7 @@ sqlite3 playerdata.db "PRAGMA freelist_count; PRAGMA page_count;"
 
 确认无误后重启。
 
-> MySQL 不需要这个。 MySQL 没有 `VACUUM`，空间由 `innodb_file_per_table` + `OPTIMIZE TABLE` 管理。
+> MySQL 不需要这个。MySQL 没有 `VACUUM`，空间由 `innodb_file_per_table` + `OPTIMIZE TABLE` 管理。
 
 ## 安全建议
 
@@ -129,11 +127,11 @@ sqlite3 playerdata.db "PRAGMA freelist_count; PRAGMA page_count;"
 2. 配置文件权限 — 确保 `config.yml` 不能被 FTP 普通用户改
 3. 数据库别用 root — 建专用低权限账户：
 
-```sql
-CREATE USER 'lle_plugin'@'localhost' IDENTIFIED BY 'secure_password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON letslearnenglish.* TO 'lle_plugin'@'localhost';
-FLUSH PRIVILEGES;
-```
+   ```sql
+   CREATE USER 'lle_plugin'@'localhost' IDENTIFIED BY 'secure_password';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON letslearnenglish.* TO 'lle_plugin'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
 
 4. 定期导出 — `/lea export`
 5. 内网服关掉更新检查 — `general.check-updates: false`
