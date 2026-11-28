@@ -10,7 +10,7 @@ Maintenance status for each option below was verified against the GitHub API.
 
 ## 1. Tab lists / scoreboards
 
-Recommended: [TAB](https://github.com/NEZNAMY/TAB) (1101 ★, last commit 2026-11-24, active)
+Recommended: [TAB](https://github.com/NEZNAMY/TAB). Open source, actively maintained, supports 1.21.
 
 ### How to connect
 
@@ -53,7 +53,7 @@ That is by design — a rank query takes 2.5 seconds at 50,000 players, and runn
 
 ## 2. Leaderboards
 
-Recommended: [AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards) (31 ★, last commit 2026-10-15, active)
+Recommended: [AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards). Open source, actively maintained, and does exactly one thing: build leaderboards from PAPI numbers.
 
 ### Why use it instead of building your own
 
@@ -93,7 +93,7 @@ It supports holograms, NPCs, signs, and armor stands. A common setup pairs it wi
 
 ## 3. Conditional triggers / quests
 
-Recommended: [ConditionalEvents](https://github.com/ajneb97/ConditionalEvents) (57 ★, last commit 2026-10-09, active)
+Recommended: [ConditionalEvents](https://github.com/ajneb97/ConditionalEvents). Free; triggers on placeholders read on a timer.
 
 ### What problem it solves
 
@@ -123,7 +123,7 @@ So keep `repetitive_time` reasonably large (≥ 600 ticks recommended), and do n
 
 ## 4. RPG levels / skills
 
-Recommended: [AuraSkills](https://modrinth.com/plugin/auraskills) (354 ★, last commit 2026-11-22, GPL-3.0, free)
+Recommended: [AuraSkills](https://modrinth.com/plugin/auraskills). GPL-3.0, free, publishes a Maven artifact.
 
 ### What it enables
 
@@ -152,7 +152,7 @@ skill_xp:
 
 ## 5. Permissions / titles
 
-Recommended: [LuckPerms](https://modrinth.com/plugin/luckperms) (2329 ★, last commit 2026-11-04, MIT, free)
+Recommended: [LuckPerms](https://modrinth.com/plugin/luckperms). MIT, free, the de facto standard for permissions.
 
 ### What it enables
 
@@ -188,8 +188,8 @@ Add a shop plugin as a coin sink:
 
 | Plugin | Notes | Status |
 |---|---|---|
-| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC shop selling items | 2026-10-29, active |
-| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | Player-run shops, more social | 2026-11-07, active |
+| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC shop selling items | Active |
+| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | Player-run shops, more social | Active |
 
 ## 7. Multiple servers / proxies
 
@@ -236,8 +236,13 @@ Output is plain text (no colour codes, so it renders correctly in QQ). HuHoBot's
 
 > Not verified: whether `Bird.runCommand`'s output is captured and relayed back to QQ has not been tested (that requires a live QQ bot environment). If it isn't captured, you'll need another way to read the output on the HuHoBot side. Treat this as untested.
 
-## How this page was verified
+## Checking for yourself
 
-Every "status" claim here was checked against the GitHub API's `pushed_at`, not the "last updated" date shown on a web page.
+This page deliberately avoids listing dates and star counts — they change daily and would be wrong within months. To judge whether a plugin is still alive, look at two things:
 
-Caution: `pushed_at` can mislead. go-cqhttp's `pushed_at` is 2026-10-20 (looks maintained), but its last release was 2023-10-09. To judge whether a project is dead, look at release dates, not commit dates.
+| What to look at | Where | Why it matters |
+|---|---|---|
+| Latest release | The repository's Releases page | No release in three years usually means abandoned |
+| Whether issues get answered | Open the issue list | Maintainers answer issues |
+
+**Do not rely on commit dates alone.** Some repositories still get occasional commits while their releases stopped long ago — those look alive but are no longer usable.

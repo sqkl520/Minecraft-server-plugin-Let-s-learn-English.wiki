@@ -8,7 +8,7 @@
 
 ## Tab 栏 / 计分板
 
-推荐：[TAB](https://github.com/NEZNAMY/TAB)（1101 ★，最后提交 2026-11-24，活跃）
+推荐：[TAB](https://github.com/NEZNAMY/TAB)。开源、活跃维护，支持 1.21。
 
 ### 怎么接
 
@@ -47,7 +47,7 @@ placeholder-refresh-intervals:
 
 ## 排行榜
 
-推荐：[AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards)（31 ★，最后提交 2026-10-15，活跃）
+推荐：[AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards)。开源、活跃维护，专门做「读 PAPI 数值建榜」这一件事。
 
 ### 为什么用它而不是自己做
 
@@ -85,7 +85,7 @@ placeholder-refresh-intervals:
 
 ## 条件触发 / 任务
 
-推荐：[ConditionalEvents](https://github.com/ajneb97/ConditionalEvents)（57 ★，最后提交 2026-10-09，活跃）
+推荐：[ConditionalEvents](https://github.com/ajneb97/ConditionalEvents)。免费，通过定时读占位符实现条件触发。
 
 ### 它解决什么问题
 
@@ -111,7 +111,7 @@ streak_reward:
 
 ## RPG 等级 / 技能
 
-推荐：[AuraSkills](https://modrinth.com/plugin/auraskills)（354 ★，最后提交 2026-11-22，GPL-3.0，免费）
+推荐：[AuraSkills](https://modrinth.com/plugin/auraskills)。GPL-3.0，免费，提供 Maven 构件。
 
 ### 能做什么
 
@@ -142,7 +142,7 @@ skill_xp:
 
 ## 权限 / 称号
 
-推荐：[LuckPerms](https://modrinth.com/plugin/luckperms)（2329 ★，最后提交 2026-11-04，MIT，免费）
+推荐：[LuckPerms](https://modrinth.com/plugin/luckperms)。MIT，免费，权限管理的事实标准。
 
 ### 能做什么
 
@@ -176,8 +176,8 @@ Vault 已接入，不需要额外配置。
 
 | 插件 | 说明 | 维护状态 |
 |---|---|---|
-| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC 商店，卖实物 | 2026-10-29，活跃 |
-| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | 玩家互相开店，更社交 | 2026-11-07，活跃 |
+| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC 商店，卖实物 | 活跃 |
+| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | 玩家互相开店，更社交 | 活跃 |
 
 ## 多子服 / 代理
 
@@ -217,8 +217,13 @@ Velocity 与 BungeeCord 的完整部署说明单独成页：[Velocity 多子服]
 
 > 未验证：`Bird.runCommand` 的输出能否回传 QQ 这一点没有实测过（需要真实的 QQ 机器人环境）。如果回传不了，需要在 HuHoBot 侧另想办法取输出。请以实际测试为准。
 
-## 核实方法
+## 自己怎么复核
 
-本页所有「维护状态」都用 GitHub API 的 `pushed_at` 核实过，不是看网页上的「最后更新」。
+本页不写具体日期和 star 数，因为它们每天都在变，钉死在文档里很快就成了错的。要判断某个插件还活着没有，看两个地方：
 
-但 `pushed_at` 会骗人。go-cqhttp 的 `pushed_at` 是 2026-10-20（看着还在维护），最后一个发行版却是 2023-10-09。判断一个项目死没死，看发行版时间，不是提交时间。
+| 看什么 | 怎么看 | 为什么 |
+|---|---|---|
+| 最新发行版 | 仓库的 Releases 页 | 三年没发版基本等于弃坑 |
+| Issues 有没有人回 | 打开 issue 列表看最近几条 | 有人在维护才有人回 |
+
+**不要只看提交时间。** 有的仓库还在零星提交，但发行版早就停了——这类项目看着活着，实际已经不能用。
