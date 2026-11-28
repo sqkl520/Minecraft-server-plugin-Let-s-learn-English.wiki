@@ -2,17 +2,11 @@
 
 [简体中文](Commands) | [English](Commands-EN)
 
-Two command groups: `/le` for players, `/lea` for administrators.
+## Permissions first
 
-## Permissions
+Player features have essentially no permission gate — every player can use them by default. To turn a feature off, use the module switches in `config.yml` (see "Module switches" at the end of this page). Only two player commands actually check permissions: `/le load_scenario` (needs `letslearnenglish.scenario.import`) and `/le duel cancel` (needs `letslearnenglish.admin`).
 
-There is no permission gate on `/le` — every player can use it by default. To turn features off, use the module switches in `config.yml` (`word-system.enabled`, `duel.enabled`, etc.).
-
-Only two rows in the entire player command table are actually permission-controlled: `/le load_scenario` and `/le duel cancel`.
-
-Granting players `letslearnenglish.*` nodes has no effect — those features never check permissions.
-
-> Early docs told people to grant `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*`. None of those four were ever checked by code, and they were removed in R12. If you granted them, they can be safely deleted — deleting them changes nothing.
+The four nodes early docs told people to configure — `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*` — were never checked by code and have since been removed. Granting them has no effect and they can be safely deleted.
 
 ## Player commands `/le`
 
@@ -34,33 +28,31 @@ Quiz modes:
 | Argument | Mode | Gameplay |
 |---|---|---|
 | `spelling` | Spelling | See Chinese, type the English word |
-| `choice` | Multiple choice | See Chinese, pick from 4 options (the default) |
+| `choice` | Multiple choice | See Chinese, pick from 4 options (the default when no argument is given) |
 | `fill_blank` | Fill in the blank | See an English sentence, fill in the missing word |
 
-> The legacy name `fill-blank` (hyphen) is still accepted.
-
-Word bank tiers: `beginner` / `intermediate` / `advanced`
-
-```text
-/le word beginner choice        # beginner tier, multiple choice
-/le word intermediate spelling  # intermediate tier, spelling
-```
+Word bank tiers: `beginner` / `intermediate` / `advanced`. Bare `/le word` defaults to `choice`; when `choice` is disabled it falls back to `spelling` → `fill_blank`.
 
 ### AI conversation
 
 | Command | Description |
 |---|---|
 | `/le dialogue` | Open scenario selection |
-| `/le dialogue <scenario>` | Start that scenario (run again to exit) |
+| `/le dialogue <scenario>` | Start that scenario directly (run again to exit) |
 | `/le history` | View conversation history and AI feedback |
-| `/le save_scenario <name>` | Export the current scenario as a share code |
-| `/le load_scenario <code>` | Import a shared scenario code |
+| `/le save_scenario <name>` | Export the current conversation as a share code |
+| `/le load_scenario <code>` | Import a shared scenario code (needs `scenario.import`) |
 
-Built-in scenarios: `airport`, `restaurant`, `shopping`, `hotel`, `hospital`, `free_talk`
+Built-in scenarios:
 
-```text
-/le dialogue restaurant
-```
+| Scenario | Content |
+|---|---|
+| `village_trade` | Village trading |
+| `enchanting` | Enchanting table |
+| `nether_trip` | Nether expedition |
+| `building` | Building a cottage |
+| `restaurant` | Village restaurant |
+| `free_talk` | Free talk |
 
 ### Stats and social
 
@@ -76,61 +68,43 @@ Built-in scenarios: `airport`, `restaurant`, `shopping`, `hotel`, `hospital`, `f
 | `/le duel <player>` | Challenge someone to a word duel |
 | `/le duel accept` | Accept a duel invitation |
 | `/le duel quit` | Leave a duel |
+| `/le duel gui` | Reopen the current duel interface |
+| `/le duel cancel <player>` | Force-dissolve a duel (needs `admin`; no winner is decided) |
 | `/le checkin` | Daily check-in |
 | `/le season` | Current season and your rank |
-| `/le class` | Your class and class leaderboard |
+| `/le class` | Your class and class leaderboard (requires `class-system.enabled` and `season.enabled`) |
 | `/le guide` | Onboarding progress |
 | `/le help` | Help |
 
 ## `/le stats <player>` (works from console)
 
-This command is different from the rest — plain text output, no GUI, and callable from the console.
-
-### Why it exists
-
-Server owners wanted players to check stats from a QQ bot. Bots execute commands as the console, but `/le stats` opens a GUI — the console cannot open a GUI, and GUI content cannot be relayed to a QQ group.
-
-So there is a separate plain-text path.
-
-### Usage
+Bare `/le stats` opens the profile GUI and is player-only; with a player name it outputs plain text and works from the console / a QQ bot too. The output carries no colour codes so bots can relay it verbatim.
 
 ```text
 /le stats Steve
 ```
 
-Output looks like:
-
 ```text
-===== Steve's learning stats =====
+===== Learning stats for Steve =====
 Total score: 12480
-Correct / incorrect: 1032 / 178
+Correct: 1032
+Wrong: 178
 Accuracy: 85.3%
 Sessions: 42
-Achievements: 3/22
+Achievements unlocked: 3/22
 ```
-
-No colour codes (a `§6` would render as garbage in QQ).
 
 ### Privacy
 
-When a player queries someone else who has turned off either "show in square" or "show results", they see:
+When a player queries someone else who has turned off either "show in square" or "show results", they get a single line:
 
 ```text
-===== Steve's learning stats =====
-This player has hidden their results
+Steve has hidden their results.
 ```
 
-Console queries bypass both gates — otherwise the owner could not query anyone.
+The console (including QQ bots) is **also** subject to both gates. `viewerId` only has a value when the sender is a player; it is always null for the console, so `selfView` is always false — as soon as the target has either switch off, the console and QQ bots get the "hidden" reply too.
 
-### Difference from bare `/le stats`
-
-| | `/le stats` | `/le stats <player>` |
-|---|---|---|
-| Output | Opens the profile GUI | Plain text |
-| Console | ✗ refused | ✓ works |
-| Arguments | none | exactly one player name |
-
-The no-argument form is unchanged — still opens the GUI.
+> This is what the code actually does today. The javadoc in `LearnCommand` claims "the console deliberately skips both gates", which does not match the code; if that intent is to be honoured, the fix belongs in code (add a `sender instanceof Player` guard), not in the docs.
 
 ## Admin commands `/lea`
 
@@ -140,6 +114,7 @@ Alias: `/learnadmin`
 |---|---|---|
 | `/lea reload` | Hot-reload config, AI section, word bank, messages, sounds, stats service | `admin` |
 | `/lea info` | Version, compatibility, database type | `admin` |
+| `/lea diagnose [save]` | Self-check: print the switches and runtime state actually in effect; `save` also writes `exports/diagnose-<timestamp>.txt` | `admin` |
 | `/lea export` | Export online player data to CSV (into `exports/`) | `admin` |
 | `/lea reset <player>` | Reset a player's data (two-step confirmation) | `admin` |
 | `/lea exportwordbank <tier>` | Export a word bank to YAML | `admin` |
@@ -151,14 +126,12 @@ Alias: `/learnadmin`
 | `/lea ignore-update` | Ignore this startup's update notice | `admin` |
 | `/lea help` | Admin help | `admin` |
 
-### Resetting player data is two-step
+### Resetting player data
 
 ```text
 /lea reset Steve           # first run: confirmation prompt only
 /lea reset Steve confirm   # second run: actually executes
 ```
-
-Guards against slips.
 
 ### Report command
 
@@ -169,21 +142,18 @@ Guards against slips.
 /lea report all            # whole-server comparison (capped at 50, truncation noted)
 ```
 
-Reports land in `plugins/LetsLearnEnglish/exports/reports/` as plain-text files for parents or teachers.
-
-> `/lea report` can be granted to teachers on its own, without reset / reload / broadcast. That is the entire reason `letslearnenglish.report` exists.
+Reports land in `plugins/LetsLearnEnglish/exports/reports/`.
 
 ## Permission nodes
 
-Three nodes, no fourth.
-
 | Node | Covers | Default |
 |---|---|---|
-| `letslearnenglish.admin` | All `/lea` subcommands (except `report`), `/le duel cancel`, the "refresh API key" button | OP |
+| `letslearnenglish.admin` | All `/lea` subcommands except `report`, `/le duel cancel` | OP |
+| `letslearnenglish.ai.reload` | The "refresh API key" button on the scenario screen (reloads `ai_config.yml` and scenario files; no other admin ability) | OP |
 | `letslearnenglish.scenario.import` | `/le load_scenario`, personal scenario management | OP |
-| `letslearnenglish.report` | `/lea report` | OP |
+| `letslearnenglish.report` | `/lea report` (grantable to teachers on its own, without the dangerous reset / reload / broadcast powers) | OP |
 
-This table and the `hasPermission` calls in code map both ways, pinned by `PermissionContractLintTest` — declaring without checking, or checking without declaring, turns the test red.
+`admin` and `ai.reload` are two independent nodes — the refresh button only accepts the latter; with only `admin` you cannot click it, grant it separately if needed.
 
 ### LuckPerms setup
 
@@ -197,12 +167,11 @@ This table and the `hasPermission` calls in code map both ways, pinned by `Permi
 # Content author: scenario import
 /lp user Steve permission set letslearnenglish.scenario.import true
 
-# Whole groups
-/lp group admin permission set letslearnenglish.admin true
-/lp group teacher permission set letslearnenglish.report true
+# Operations: can only refresh the AI key, no other config changes
+/lp user Ops permission set letslearnenglish.ai.reload true
 ```
 
-Player features need no permission at all.
+Whole groups work the same way — replace `user <player>` with `group <group>`.
 
 ## Module switches
 
@@ -211,22 +180,26 @@ To turn a feature off, change the switch in `config.yml` — not permissions:
 | Switch | When off |
 |---|---|
 | `server.enabled` | Entire plugin disabled (master switch) |
-| `word-system.enabled` | Quizzes, review, wrong-answer notebook all refused |
+| `word-system.enabled` | Word learning, review, wrong-answer notebook all refused |
 | `ai-chat.enabled` | All AI conversation refused |
 | `social.enabled` | Square feed and cheer buttons hidden |
 | `duel.enabled` | Duel entry hidden, new invites not accepted |
-| `checkin.enabled` | Check-in refused (streak data kept) |
+| `checkin.enabled` | Check-in refused (records kept; a streak breaks if disabled during it) |
 | `daily-challenges.enabled` | No daily challenges assigned |
 | `progress-system.enabled` | Leaderboards, achievements, rewards all off |
+| `report.enabled` | `/lea report` refused |
+| `season.enabled` | Season board, `/le season`, and season rewards all off |
 | `class-system.enabled` | Class features off |
 | `onboarding.enabled` | Onboarding off |
 
-All are read live — `/lea reload` applies them immediately, no restart.
+`class-system.enabled` and `season.enabled` default to `false` out of the box (operations features that must be turned on explicitly); everything else defaults to `true`.
 
-> Turning a feature off does not delete data. Progress, achievements, and streaks are all intact when you turn it back on.
+Run `/lea reload` after changing them — no restart needed. Turning a feature off does not delete data; progress and achievements are intact when you turn it back on. The exception is `checkin.enabled`: a streak naturally breaks while it is disabled.
 
 ## Tab completion
 
-Both `/le` and `/lea` support tab completion. Candidates are filtered by module switches and permissions — disabled features do not appear, and neither do subcommands you lack permission for.
+Both `/le` and `/lea` support tab completion.
 
-Quiz mode completion order is fixed: `spelling` → `choice` → `fill_blank`.
+`/le`'s top-level subcommands match by prefix only and ignore module switches — with `word-system.enabled=false`, typing `/le w<TAB>` still completes `word`. Only quiz mode candidates are filtered by switches (a disabled mode does not appear); `cancel` under `/le duel` is shown only to `admin`.
+
+`/lea` filters by permission: someone with only `report` cannot see the other subcommand names, and argument completion returns empty in all other cases.

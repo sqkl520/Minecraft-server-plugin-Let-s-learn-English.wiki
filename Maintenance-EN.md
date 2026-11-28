@@ -22,39 +22,38 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 
 ### Step 3: Restart
 
-`stop`, then start again. Do not use `/reload` — the database connection and some periodic tasks won't rebuild correctly.
+`stop`, then start again. Don't use the server's built-in `/reload` — the database connection and some periodic tasks won't rebuild correctly.
 
-## The three config assets upgrade differently
-
-The three behave differently on upgrade:
+## The config assets upgrade in completely different ways
 
 | Asset | What happens on upgrade | Your edits |
 |---|---|---|
-| `config.yml` / `ai_config.yml` | No migration. Missing keys fall back to defaults on read | Fully preserved |
-| `messages/*.yml` | Merge-style upgrade when the version is behind, with a `.bak` snapshot first | Fully preserved (but comments and key order are lost) |
+| `config.yml` | No migration. Missing keys fall back to defaults on read | Fully preserved |
+| `ai_config.yml` | The plugin neither generates nor migrates it; only one `api-key` is read. If missing or still a placeholder, it logs a WARNING and disables AI conversation — **no default fallback** | Fully preserved |
+| `messages/*.yml` | Merge-style upgrade when the version is behind, with a `.bak` snapshot first | Fully preserved (comments are lost; key order is kept) |
 | `words/*.yml` | Overwritten wholesale | Wiped out — but there is a rollback point |
 
 ### Why word banks get overwritten
 
 `saveResourceIfNotExists` only writes the bundled word bank when the file is missing, so an existing server would forever keep its old word bank — players notice "the new words I was promised are gone" while the log says nothing.
 
-So the plugin performs a "back up then replace" pass keyed on `words-version.txt`: when the on-disk version is below the bundled version, it copies the three existing word banks into `words-backup-v<old>-<timestamp>/` and writes the new ones wholesale. The new version stamp is only applied when all three succeed; if any fails, the old version number stays and the next startup retries.
+So the plugin performs a one-shot "back up then replace" pass keyed on `words-version.txt`: when the on-disk version is below the bundled version, it copies the three existing word banks into `words-backup-v<old version>-<timestamp>/` and writes the new ones wholesale. The new version stamp is applied only when all three succeed; if any fails, the old version number stays and the next startup retries.
 
 It does not merge row by row — "should a word the owner deleted come back?" and "whose definition wins?" have no correct answers; back-up-plus-replace is at least explainable and reversible.
 
+### If the backup fails, the plugin does not replace
+
+It prefers an upgrade that doesn't take effect over losing your edits with no rollback point. The console logs SEVERE, telling you to back up manually, delete `words-version.txt`, and restart (deleting the file treats the on-disk version as 0, forcing the upgrade path to run again).
+
 ### If you edited the bundled word banks
 
-Three options:
+| Approach | How | Result |
+|---|---|---|
+| Merge manually after upgrading | Take your version from `words-backup-v*/` and merge it into the new file | Both your edits and the new word bank are kept |
+| Skip this overwrite | Write the current version number into `words-version.txt` before starting | The word bank stays as-is; you don't get the new one |
+| Save under a new filename (recommended) | Create any `*.yml` under `words/` | Both sets of words survive and are never overwritten |
 
-1. **Restore from `words-backup-v*/` after upgrading and merge manually**
-2. Skip this overwrite: write the current version number into `words-version.txt` before starting
-   > The check early-exits when "on-disk version >= bundled version", so writing a high enough number is enough.
-   > Deleting the file has the opposite effect — unreadable content is treated as 0, which *triggers* the upgrade.
-3. Save your edits under a new filename (recommended): any `*.yml` under `words/` is auto-discovered; only the fixed names `beginner` / `intermediate` / `advanced` get overwritten.
-
-### If backup fails, the plugin does not replace
-
-It prefers an upgrade that doesn't take effect over losing your edits with no rollback point. The console logs SEVERE, telling you to back up manually and then delete `words-version.txt` and restart (deleting treats the on-disk version as 0, forcing the upgrade path to run again).
+The skip criterion is "on-disk version >= bundled version" — writing a high enough number is all it takes. Deleting the file has the opposite effect: unreadable content is treated as 0, which *triggers* the upgrade. Saving under a new filename is permanently safe because any `*.yml` under `words/` is auto-discovered; only the fixed names `beginner` / `intermediate` / `advanced` get overwritten.
 
 ## Routine maintenance
 
@@ -67,13 +66,13 @@ It prefers an upgrade that doesn't take effect over losing your edits with no ro
 | Report cleanup | Automatic | Reports in `exports/reports/` older than `report.keep-days` (default 30 days) are lazily pruned on the next generation |
 | Feed cleanup | Automatic | Posts older than `social.feed.retention-days` (default 7 days) are removed along with their cheers |
 
-## Backing up the database (important)
+## Backing up the database
 
 ### You must stop the server
 
 The plugin enables WAL mode, so `playerdata.db` is not a complete database — unmerged transactions live in `playerdata.db-wal`.
 
-Copying only the `.db` file silently loses data, with no error at all. You'll think the backup succeeded and only discover the loss when you restore.
+**Copying only the `.db` file silently loses data** — no error at all; you only discover the loss when you restore.
 
 ### The correct way
 
@@ -90,17 +89,19 @@ sqlite3 playerdata.db ".backup 'playerdata.db.bak'"
 
 ### The plugin's automatic backups are safe
 
-They use `VACUUM INTO` (WAL-safe, producing a self-consistent snapshot), followed by `PRAGMA quick_check`. A failing check deletes that backup and logs a warning — so no broken files accumulate in the backup directory.
+Backups produced by the plugin use `VACUUM INTO` (WAL-safe, producing a self-consistent snapshot), followed by `PRAGMA quick_check`. Only a check that explicitly reports corruption deletes the file; an inconclusive check keeps it — see the "Corrupted database file" section of [Troubleshooting](Troubleshooting-EN).
 
 ## SQLite maintenance (VACUUM)
 
 ### When you need it
 
-SQLite's `DELETE` / `UPDATE` only mark pages reusable; the space is never returned to the OS. Tables that grow and shrink — `ai_chat_history`, `social_feed`, `word_progress` — leave `playerdata.db` growing forever over months of operation.
+SQLite's `DELETE` / `UPDATE` only mark pages reusable; the space is never returned to the OS. Tables that grow and shrink continuously — `ai_chat_history`, `social_feed`, `word_progress` — leave `playerdata.db` growing forever over months of operation.
 
-Do not confuse this with automatic backups: those are `VACUUM INTO`, which creates a copy and leaves the main file byte-for-byte unchanged, so it cannot reclaim holes. Reclaiming requires an in-place `VACUUM`.
+Automatic backups cannot reclaim those holes: `VACUUM INTO` only produces a copy, leaving the main file byte-for-byte unchanged. Reclaiming requires an in-place `VACUUM`.
 
-### Manual steps (run in a maintenance window)
+### Manual steps
+
+Run this in a maintenance window — `VACUUM` holds a write lock and takes time proportional to the database size.
 
 ```bash
 cd plugins/LetsLearnEnglish/
@@ -129,15 +130,17 @@ Restart once everything checks out.
 2. Config file permissions — make sure `config.yml` can't be edited by ordinary FTP users
 3. Don't use root for the database — create a dedicated low-privilege account:
 
-```sql
-CREATE USER 'lle_plugin'@'localhost' IDENTIFIED BY 'secure_password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON letslearnenglish.* TO 'lle_plugin'@'localhost';
-FLUSH PRIVILEGES;
-```
+   ```sql
+   CREATE USER 'lle_plugin'@'localhost' IDENTIFIED BY 'secure_password';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX ON letslearnenglish.* TO 'lle_plugin'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
+
+   Note that `CREATE` / `ALTER` / `INDEX` cannot be omitted: tables, columns, and indexes are all created automatically by the plugin at startup, so granting only DML privileges makes the first startup fail outright. The database itself (`CREATE DATABASE`) still has to be created by an administrator in advance.
 
 4. Export regularly — `/lea export`
 5. Disable update checks on internal servers — `general.check-updates: false`
-6. Change the web panel password — `statistics-server.auth.password` defaults to `changeme`; change it before exposing anything to the internet, and keep `ip-whitelist` as narrow as possible
+6. The web panel must have its password changed — `statistics-server.auth.password` defaults to `changeme`; change it before exposing anything to the internet, and keep `ip-whitelist` as narrow as possible
 
 ## Uninstalling
 

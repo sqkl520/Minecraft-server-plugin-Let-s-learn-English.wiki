@@ -4,13 +4,13 @@
 
 Find your symptom below. Restarting first destroys the evidence, so read the log before you touch anything.
 
-## The plugin won't load
+## 1. The plugin won't load
 
 Symptom: no `[LetsLearnEnglish]` line in the console after startup, or a wall of red errors.
 
 Check in order:
 
-### 1. Java version
+### 1.1 Java version
 
 ```bash
 java -version
@@ -18,21 +18,21 @@ java -version
 
 If you see `1.8.0` or `17.x`, that's it. You need Java 21 (Java 25 for 26.x servers). Download from [Adoptium](https://adoptium.net/).
 
-### 2. The server isn't Paper
+### 1.2 The server isn't Paper
 
-```
+```text
 version
 ```
 
 Must be Paper 1.21.4+. Spigot fails immediately with `NoSuchMethodError` — the code uses Paper-exclusive Adventure APIs.
 
-### 3. Wrong JAR
+### 1.3 Wrong JAR
 
 See the build-selection table in [Installation](Installation-EN). Installing `-mc26` on 1.21.x is refused outright (`api-version` exceeds the server version).
 
-### 4. Incomplete JAR
+### 1.4 Incomplete JAR
 
-A healthy JAR is about 3 MB (including the shaded MySQL driver). If it is only 0.7 MB, the download was truncated or the shade step didn't run.
+A healthy JAR is about 3.4 MB (including the shaded MySQL driver). If it is only around 1 MB, the download was truncated or the shade step didn't run.
 
 ```bash
 unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
@@ -40,26 +40,43 @@ unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
 
 Greater than 0 means the driver is inside.
 
-### 5. Read the full log
+### 1.5 Read the full log
 
 ```bash
 grep -i "letslearnenglish" logs/latest.log | tail -50
 ```
 
-## GUI won't open / clicks do nothing
+## 2. GUI won't open / clicks do nothing
 
 | Possible cause | Fix |
 |---|---|
-| Server isn't Paper 1.21+ | Upgrade the server |
+| Server isn't Paper 1.21.4+ | Upgrade the server |
 | Another GUI plugin conflicts (DeluxeMenus, etc.) | Disable temporarily to isolate |
 | The player is mid-quiz | Finish or stop the current session before returning to the menu |
 | An anticheat / item-protection plugin blocks it | Check whether such a plugin intercepts GUI interaction |
 
-## Quiz misbehaves
+## 3. Quiz misbehaves
 
 Symptom: timer repeats, no feedback on correct answers, can't answer in chat after closing the GUI.
 
+### Check the module switch
+
+With `word-system.enabled: false`, every entry point is refused with `module.disabled`.
+
+### Check the caps
+
+| Cap | Default | When reached |
+|---|---|---|
+| `word-system.daily-limit` | 50 | Answers still work, but no more coins |
+| `money.daily-cap` | 500 | Same — coins stop, learning unaffected |
+
+### Check chat-filter plugins
+
+Plugins like ChatControl can intercept answer input. Add the quiz channel to their whitelist.
+
 ### Turn on debug
+
+The quiz section has no separate debug switch. Scoring errors, word bank loading, and config audits use fixed `WARNING` logs that ignore config switches. `ai-chat.debug` only covers the AI conversation path:
 
 ```yaml
 ai-chat:
@@ -70,35 +87,20 @@ Then `/lea reload` and watch the console.
 
 > `general.debug` is obsolete; changing it does nothing.
 
-### Check chat-filter plugins
-
-Plugins like ChatControl can intercept answer input. Add the quiz channel to their whitelist.
-
-### Check the caps
-
-| Cap | Behaviour when reached |
-|---|---|
-| `word-system.daily-limit` (default 50) | Answers still work, but no more coins |
-| `money.daily-cap` (default 500) | Same — coins stop, learning unaffected |
-
-### Check module switches
-
-With `word-system.enabled: false`, every entry point is refused with `module.disabled`.
-
-## Achievements won't unlock
+## 4. Achievements won't unlock
 
 1. Check the achievement is `enabled: true` in `achievements-config.yml`
 2. If `time-limit.enabled: true`, confirm the current time falls inside the window
 3. Look for `WARNING` / `SEVERE` in the console
 4. Run `/lea reload` to clear the achievement cache, then retry
 
-## MySQL won't connect
+## 5. MySQL won't connect
 
 Symptom: `CommunicationsException` / `Access denied for user` / `ClassNotFoundException: com.mysql.cj.jdbc.Driver`, then the plugin gets disabled.
 
 > Note: `DatabaseManager.initialize()` throws `RuntimeException` on `SQLException`, aborting `onEnable`, and Paper marks the plugin as failed to enable.
 >
-> After fixing the config you must restart — `database.*` is not covered by `/lea reload`.
+> After fixing the config you **must restart the server** — `database.*` is not covered by `/lea reload`.
 
 ### Check each item
 
@@ -115,11 +117,11 @@ database:
 
 1. Is MySQL running?
 2. Are the credentials right?
-3. Does the database exist? (the plugin never creates it)
+3. Does the `letslearnenglish` database exist?
 4. Is port 3306 open in the firewall?
 5. `ClassNotFoundException: com.mysql.cj.jdbc.Driver` → confirm you're using an official release JAR; if you built it yourself, check that `maven-shade-plugin`'s `shade-mysql-driver` execution ran
 
-## Corrupted database file
+## 6. Corrupted database file
 
 Symptom: `database disk image is malformed`
 
@@ -150,9 +152,9 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 ### The plugin's own backups are safe
 
-They are produced with `VACUUM INTO` (WAL-safe, yielding a self-consistent snapshot) followed by `PRAGMA quick_check`. A failing check deletes that backup file and logs a warning — so no bad backup is left behind.
+Backups produced by the plugin use `VACUUM INTO` (WAL-safe, yielding a self-consistent snapshot), followed by `PRAGMA quick_check`. A check that **explicitly reports corruption** (`malformed` / `not a database` / `corrupt`) deletes that backup and logs a warning; if the check itself cannot run (`SQLITE_BUSY`, disk I/O error, etc.), it only logs SEVERE and **keeps** the file. So the backup directory may contain unconfirmed files — run `PRAGMA quick_check` yourself before restoring.
 
-## Out of memory
+## 7. Out of memory
 
 Symptom: `OutOfMemoryError`
 
@@ -164,17 +166,13 @@ The plugin itself uses only 15–30 MB; OOM is usually not caused by it. To rule
 
 > `database.mysql.pool-size` is a dead key — the plugin uses a single connection with no pool, so changing it does nothing.
 
-## Rank is blank on the scoreboard
+## 8. Rank is blank on the scoreboard
 
-This is by design, not a bug.
+This is by design, not a bug. `%lle_rank%` and `%lle_coins_earned%` use async backfill: the first read returns an empty string, and the value fills in after the background query completes — a rank query takes 2.5 seconds at 50,000 players, and running it on the main thread would stall ticks. It fills in within seconds.
 
-`%lle_rank%` and `%lle_coins_earned%` use async backfill: the first read returns an empty string, and the value fills in after the background query completes.
+If it stays blank, see the caching and async-backfill section of [Placeholders](Placeholders-EN).
 
-A rank query takes 2.5 seconds at 50,000 players — running it on the main thread would stall ticks.
-
-It fills in within seconds. If it stays blank, see [Placeholders](Placeholders-EN).
-
-## What to include in a bug report
+## 9. What to include in a bug report
 
 1. Set `ai-chat.debug: true`, then `/lea reload`
 2. Reproduce the problem
@@ -187,4 +185,4 @@ pastebin upload logs/latest.log
 
 4. Include the output of `/lea info`
 
-Don't paste the entire `latest.log` (thousands of lines) — the relevant few dozen lines are enough.
+**Do not** paste the entire `latest.log` (thousands of lines) — the relevant few dozen lines are enough.

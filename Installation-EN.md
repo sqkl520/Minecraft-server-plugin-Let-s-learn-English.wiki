@@ -12,13 +12,11 @@ Before installing, confirm three things: your server is Paper, your Java version
 | Java | Java 21 | Java 21 |
 | Memory | 2 GB allocated to the server | 4 GB+ |
 
-The plugin itself uses roughly 15–30 MB of memory and 5 MB of disk (including the bundled MySQL JDBC driver). All scheduled tasks run asynchronously and will not stall the main thread.
+The plugin itself uses roughly 15–30 MB of memory and 5 MB of disk (including the bundled MySQL JDBC driver). Leaderboard refreshes and database backups run on async threads; the full flush on player quit, server shutdown, and reload runs synchronously on the main thread — only the periodic incremental save is asynchronous.
 
 ### Why Paper only
 
-The code uses Paper-exclusive APIs directly: Adventure's `Component` / `Title` / `LegacyComponentSerializer`, and Paper's `Server#getMinecraftVersion()`. These do not exist on Spigot — loading there fails immediately with `NoSuchMethodError` or `NoClassDefFoundError`.
-
-So Spigot / Purpur / Folia are not guaranteed to work.
+The code uses Paper-exclusive APIs directly: Adventure's `Component` / `Title` / `LegacyComponentSerializer`, and Paper's `Server#getMinecraftVersion()`. These do not exist on Spigot — loading there fails immediately with `NoSuchMethodError` or `NoClassDefFoundError`, so **Spigot / Purpur / Folia are not guaranteed to work**.
 
 ## 2. Pick the right JAR
 
@@ -31,7 +29,7 @@ The project ships two JARs built from identical source with different compile ta
 
 ### Why two builds
 
-Paper's API is bound at compile time. Code compiled against the 1.21.4 API runs fine on a 26.x JVM (verified: all 78 methods of the main class resolve), but it cannot use APIs added in 26.x. Conversely, compiling against 26.x APIs requires JDK 25 on the build machine.
+Paper's API is bound at compile time. Code compiled against the 1.21.4 API runs on a 26.x JVM (verified: all 78 methods of the main class resolve), but it cannot use APIs added in 26.x. Conversely, compiling against 26.x APIs requires JDK 25 on the build machine.
 
 ### What happens if you pick wrong
 
@@ -72,12 +70,19 @@ You should see the version, server compatibility, and database type. If it says 
 ```text
 plugins/LetsLearnEnglish/
 ├── config.yml              # main config
-├── ai_config.yml           # AI key (ignore if you skip AI)
+├── achievements-config.yml # achievement switches and time windows
+├── ai_scenarios.yml        # AI scenarios (released automatically)
+├── ai_config.yml           # AI key (create it yourself; AI is unavailable without it)
+├── player_lang.yml         # per-player language preference
+├── words-version.txt       # word bank version gate
 ├── messages/zh.yml         # Chinese messages
 ├── messages/en.yml         # English messages
 ├── words/*.yml             # word bank (1357 words in three tiers)
-├── achievements-config.yml # achievement config
-└── playerdata.db           # SQLite database (created once a player answers)
+├── backups/                # automatic backups
+├── exports/                # CSV and report exports
+├── audio/                  # TTS cache
+├── player_scenarios/       # player-created scenarios
+└── playerdata.db           # SQLite database (tables created at startup, not on first answer)
 ```
 
 ### 3.4 File permissions (Linux)
@@ -88,7 +93,7 @@ On Linux, if the server does not run as root, make sure the data directory is wr
 chown -R <service-user>:<same-group> plugins/LetsLearnEnglish/
 ```
 
-Insufficient permissions typically show up as silent database write failures and player data that never saves.
+Permission failures are not silent: an unwritable data directory throws `SQLException` during startup, the console prints a SEVERE `Database initialization failed!`, and plugin initialization fails. A single failed save at runtime logs a WARNING `Failed to save player data`. Players in-game see nothing, so check the log when diagnosing.
 
 ## 4. Optional dependencies
 
@@ -103,19 +108,13 @@ Both are declared under `softdepend` in `plugin.yml`, so Bukkit guarantees they 
 
 ### 4.1 Adding Vault
 
-1. Download [Vault](https://www.spigotmc.org/resources/vault.34315/) into `plugins/`
-2. Install an economy plugin (EssentialsX, CMI, etc.)
-3. Restart
+Download [Vault](https://www.spigotmc.org/resources/vault.34315/) and an economy plugin (EssentialsX, CMI, etc.) into `plugins/`, then restart.
 
-Note: `progress-system.rewards.types.money.enabled` in `config.yml` defaults to `false`. After installing Vault you must set it to `true` for coins to be paid. This is deliberate: the server owner confirms before money starts moving.
+`progress-system.rewards.types.money.enabled` in `config.yml` defaults to `false`; after installing Vault you must set it to `true` for coins to be paid. This is deliberate — the owner confirms before money starts moving.
 
 ### 4.2 Adding PlaceholderAPI
 
-1. Download [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) into `plugins/`
-2. Restart
-3. This plugin registers a `lle` expansion automatically; the log will print `PlaceholderAPI expansion registered`
-
-If `/papi list` shows `lle`, it is connected. See the [Placeholders](Placeholders-EN) page for the full list.
+Download [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) into `plugins/` and restart. This plugin registers a `lle` expansion automatically and logs `PlaceholderAPI expansion registered`. If `/papi list` shows `lle`, it is connected; see the [Placeholders](Placeholders-EN) page for the full list.
 
 ## 5. Choosing a database
 
@@ -123,7 +122,7 @@ SQLite by default, zero configuration. Switch to MySQL when you have many player
 
 ### SQLite (default)
 
-No configuration needed. Data lives in `plugins/LetsLearnEnglish/playerdata.db`.
+Data lives in `plugins/LetsLearnEnglish/playerdata.db`.
 
 Backup warning: WAL mode is enabled, so `playerdata.db` is not a complete database — unmerged transactions sit in `playerdata.db-wal`. Stop the server before backing up; copying only the `.db` file silently loses data. See [Maintenance](Maintenance-EN).
 

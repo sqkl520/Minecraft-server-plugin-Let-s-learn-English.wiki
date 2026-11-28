@@ -36,7 +36,7 @@ timedatectl
 #   System clock synchronized: yes
 ```
 
-Every backend's `season.anchor-date` must be identical.
+`season.anchor-date` must be identical in every backend's `config.yml`.
 
 ### 3. Give each backend its own `proxy.server-name`
 
@@ -107,7 +107,7 @@ What that means in practice:
 
 `/lea broadcast` has several constraints:
 
-1. **At least one online player is required as a messenger.** Bukkit plugin messages must travel over a player connection, so an empty server cannot send. The command reports `admin.proxy-unavailable` rather than pretending to succeed.
+1. **At least one online player is required as a messenger.** Bukkit plugin messages must travel over a player connection, so an empty server cannot send. The command then reports "Proxy messaging is not available. This server must be running behind Velocity or BungeeCord." rather than pretending to succeed.
 2. **Payload limit is 30000 bytes**, measured in `writeUTF` terms. Longer messages are truncated with a WARNING in the log.
 3. **Nothing sends when the channel is not registered.** On a standalone server there is no proxy, registration is skipped silently, and broadcast reports the same error.
 
@@ -128,5 +128,5 @@ What that means in practice:
 ## See also
 
 - Database configuration: [Configuration](Configuration-EN)
-- The full multi-server timezone explanation: the multi-server section of [Configuration](Configuration-EN)
+- The full explanation of seasons and clock consistency: the multi-server section of [Configuration](Configuration-EN)
 - Uninstalling and backups: [Maintenance](Maintenance-EN)

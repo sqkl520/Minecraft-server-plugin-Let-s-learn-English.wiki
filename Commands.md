@@ -6,7 +6,7 @@
 
 玩家功能基本没有权限门，所有玩家默认都能用；要关功能请用 `config.yml` 里的模块开关（见文末「模块开关」）。玩家命令里真正检查权限的只有两条：`/le load_scenario`（需 `letslearnenglish.scenario.import`）和 `/le duel cancel`（需 `letslearnenglish.admin`）。
 
-早期文档让人配的 `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*` 四个节点从未被代码检查过，已在 R12 移除——配了也无效，可以安全删掉。
+早期文档让人配的 `letslearnenglish.use` / `.word.*` / `.dialogue.*` / `.progress.*` 四个节点从未被代码检查过，后来被移除了——配了也无效，可以安全删掉。
 
 ## 玩家命令 `/le`
 

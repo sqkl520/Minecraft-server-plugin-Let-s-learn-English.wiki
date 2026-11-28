@@ -2,9 +2,7 @@
 
 [简体中文](Placeholders) | [English](Placeholders-EN)
 
-With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) installed, this plugin registers a `lle` expansion so scoreboards, tab lists, and holograms can display learning data.
-
-Run `/papi list` and confirm `lle` is listed — that means it is connected.
+With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) installed, this plugin registers a `lle` expansion so scoreboards, tab lists, and holograms can display learning data. Run `/papi list` and confirm `lle` is listed — that means it is connected.
 
 ## Full placeholder list
 
@@ -13,7 +11,7 @@ Run `/papi list` and confirm `lle` is listed — that means it is connected.
 | Placeholder | Returns | Example |
 |---|---|---|
 | `%lle_score%` | Total learning score | `12480` |
-| `%lle_words%` | Words learned | `236` |
+| `%lle_words%` | Words learned (same value as `%lle_correct%`) | `1032` |
 | `%lle_accuracy%` | Accuracy, with percent sign | `85.3%` |
 | `%lle_accuracy_raw%` | Accuracy, bare number | `85.3` |
 | `%lle_sessions%` | Total learning sessions | `42` |
@@ -29,17 +27,17 @@ Run `/papi list` and confirm `lle` is listed — that means it is connected.
 | `%lle_achievements_raw%` | Unlocked count, bare number | `3` |
 | `%lle_achievement_<id>%` | Single achievement state | `✓` / `✗` |
 
-For `%lle_achievement_<id>%`, `<id>` is listed in [Commands](Commands-EN) — e.g. `%lle_achievement_first_word%`. Unknown ids return `null` (letting other expansions handle them).
+`<id>` comes from the `Achievement` enum's id — 22 in total: `first_word` `words_25` `words_100` `words_500` `perfect_session` `spelling_master` `streak_3` `streak_10` `daily_streak_3` `daily_streak_7` `sessions_10` `sessions_50` `coins_500` `coins_5000` `ai_chat_10` `ai_chat_50` `review_streak_7` `wrong_book_cleared` `accuracy_90` `duel_first_win` `helpful` `study_days_30`. For example `%lle_achievement_first_word%`. Unknown ids return `null`, letting other expansions handle them.
 
 ### Streaks and coins
 
 | Placeholder | Returns | Example |
 |---|---|---|
 | `%lle_streak%` | Current daily check-in streak | `12` |
-| `%lle_longest_streak%` | Longest answer combo | `25` |
+| `%lle_longest_streak%` | Peak answer combo | `25` |
 | `%lle_coins_earned%` | Lifetime coins earned | `3200` |
 
-> `streak` is the check-in streak; `longest_streak` is the answer combo streak. They are not the same thing.
+`streak` is the check-in streak; `longest_streak` is the answer combo streak. They are not the same thing.
 
 ### Seasons
 
@@ -58,11 +56,7 @@ For `%lle_achievement_<id>%`, `<id>` is listed in [Commands](Commands-EN) — e.
 
 ## For third-party plugins doing numeric comparison
 
-This section is for plugins like AJLeaderboards / Autorank / ConditionalEvents that need to read a number.
-
-### Why `_raw` exists
-
-Placeholders with symbols cannot be compared numerically:
+Plugins like AJLeaderboards / Autorank / ConditionalEvents need a number that parses; placeholders carrying symbols fail:
 
 | Placeholder | Returns | `parseDouble` / `parseInt` |
 |---|---|---|
@@ -71,52 +65,58 @@ Placeholders with symbols cannot be compared numerically:
 | `%lle_achievements%` | `3/22` | ✗ fails |
 | `%lle_achievements_raw%` | `3` | ✓ works |
 
-So for leaderboards and conditions, always use the `_raw` variant.
+For leaderboards or conditions, always use the `_raw` variant.
 
-### Why `%lle_review_due%` is empty
+## What an empty string means
 
-This is a deliberate blank, not unfinished work.
+An empty string means "not known yet", not "none". On a scoreboard it is simply an empty slot that fills in on the next refresh; the plugin never substitutes a fake number, because "unknown" and "rank 0" are two different things.
 
-Counting words due for review requires querying the `word_progress` table, and PAPI's `onRequest` runs on the main thread — querying the database there turns scoreboard refreshes into tick stalls. No "read cache only, return unknown on miss" accessor exists yet, so this placeholder honestly stays blank.
+| Situation | Returns |
+|---|---|
+| Unknown placeholder name | `null` (PAPI convention — lets other expansions try) |
+| Player data not loaded yet | `0` |
+| Rank / coins read failed | empty string (never fabricates a number); retried next round |
+| Duel wins read failed | `0`, cached for 30 seconds (known source-level issue — see below) |
+| `streak` / `longest_streak` database error | `0` |
 
-An empty string on a scoreboard is just an empty slot; it misleads no one. It will return real numbers once that accessor exists.
+### Why `%lle_review_due%` is always empty
 
-## Privacy rules (important)
+This is deliberate, not unfinished work. Counting words due for review requires querying the `word_progress` table, and PAPI's `onRequest` runs on the main thread — querying the database there turns scoreboard refreshes into tick stalls. No accessor exists that reads cache only and returns unknown on a miss, so this placeholder honestly stays blank; it will return real numbers once that accessor lands.
 
-Players can turn off two switches in their profile. When off, placeholders are masked for everyone except themselves.
+## Privacy rules
 
-### Two gates
+Players can turn off two switches in their profile; when off, the placeholders others see are masked. Viewing as yourself through the relational entry is unaffected (the exception for the plain entry is described below).
 
 | Switch | Effect when off |
 |---|---|
-| Show in square (`showInSquare`) | All placeholders read by others become a privacy placeholder (`rank` is the exception — it shows "Unranked") |
-| Show results (`showResults`) | The results family (`score` / `words` / `accuracy` / `sessions` / `correct` / `incorrect` / `achievements` / and their `_raw` aliases) becomes a privacy placeholder |
-
-Reading your own data is never affected.
-
-### Which placeholder is exempt from `showResults`
+| Show in square (`showInSquare`) | Every placeholder read by others becomes a privacy placeholder (`rank` / `season_rank` are exceptions and show "Unranked"; `season` / `season_days_left` are server-level state and unaffected) |
+| Show results (`showResults`) | The results family read by others (`score` / `words` / `accuracy` / `sessions` / `correct` / `incorrect` / `achievements` / `longest_streak` / `duel_wins` / `review_due`, `achievement_<id>`, and the `_raw` aliases) becomes a privacy placeholder |
 
 `%lle_streak%` is deliberately not in the results family: it measures "did you show up each day" and reveals nothing about right or wrong answers.
 
-### Recommendation
+`%lle_coins_earned%` has a third gate: it is shown to the owner only. When anyone else reads it — regardless of the two switches — it always returns the privacy placeholder.
 
-**Resolve `%lle_*%` only for the player themselves.** If you need "view someone else", use the relational entry `%rel_lle_<params>%` — it receives the real viewer identity and applies the privacy gates correctly.
+### Who "self" is on a scoreboard
+
+Plain `%lle_*%` cannot see the viewer's identity — PAPI only passes back the target player — so the plugin always treats it as "not self" (fail-closed). This means a player's own scoreboard `%lle_score%` is masked by their own privacy switch, and `%lle_coins_earned%` always shows the privacy placeholder for them.
+
+To let players see their own real data, use the relational entry `%rel_lle_<params>%` — it receives the real viewer identity and only counts as self when `viewer == target`. "View someone else" features should use the same entry so the privacy gates are applied correctly.
 
 ## Performance
 
 ### Caching
 
-Placeholder results are cached for 30 seconds per (player, parameter, perspective, language). High-frequency scoreboard refreshes will not repeatedly hit the database.
+Placeholder results are cached for 30 seconds per (player, parameter, perspective, language). High-frequency scoreboard refreshes will not repeatedly hit the database. Coins do not use this layer; they cache for 60 seconds themselves (see the next section).
 
-### Special handling for rank and coins
+### Async backfill for rank and coins
 
-`%lle_rank%` and `%lle_coins_earned%` sit on top of database queries (rank is an `O(players)` count query — 2.5 seconds at 50,000 players). They use async backfill:
+`%lle_rank%` and `%lle_coins_earned%` sit on top of database queries (rank is an `O(players)` count query — measured at 2.5 seconds with 50,000 players), so the value itself uses async backfill: return on a hit, return an empty string on a miss, and fill it in once the background read returns.
 
-1. Cache hit → return immediately (zero IO)
-2. Expired but has an old value → return the old value while refetching in the background (stale-while-revalidate)
-3. Never read before → return an empty string and refetch in the background
+Note that "the calling thread never touches the database" only holds for the value lookup, not the whole chain. Every resolution first reads the target's privacy setting via `loadProfileSettingsForDisplay`, that cache necessarily misses for offline players, and a miss runs a synchronous SELECT of one row from `player_profiles` without writing the cache. So placeholders for an offline target still cost one main-thread query per refresh. `coins_earned` is not in the outer 30-second cache, so it takes this path every time.
 
-So the rank slot is blank on first load and fills in a few seconds later. That is by design, not a bug.
+Rank uses stale-while-revalidate when a value exists but has expired: it returns the old value and refreshes in the background. Coins has no such step — an expired value immediately returns an empty string. Rank has it because its query is slow and a blank cell every 30 seconds is a visible fault for players; coins is an ordinary single-column query, where one blank cell is acceptable.
+
+So the rank cell is blank on first load and fills in a few seconds later. That is by design, not a bug.
 
 > An earlier version had a defect where rank went blank every 30 seconds like clockwork. Returning the stale value instead of an empty string fixed it.
 
@@ -143,6 +143,9 @@ See [Integrations](Integrations-EN) for details.
 |---|---|
 | Unknown placeholder name | `null` (PAPI convention — lets other expansions try) |
 | Player data not loaded yet | `0` |
-| Background read failed | empty string (never fabricates a number); retried next round |
+| Rank / coins read failed | empty string, retried next round |
+| Duel wins read failed | `0`, cached for 30 seconds |
 
-It never returns a fake number. A failed rank read returns an empty string, not `#0` — "unknown" and "rank 0" are different things.
+The last row is a known source-level defect: `getDuelStats` returns `(0, 0)` in its `SQLException` branch without throwing, so a failed query and "genuinely zero wins" are indistinguishable from the return value. The error direction is "shows 0 instead of an empty string" — it cannot cause a wrong reward payout, but the number is not trustworthy.
+
+**Outside that one case it never returns a fake number.** A failed rank read returns an empty string, for example, not `#0` — "unknown" and "rank 0" are two different things.

@@ -4,11 +4,9 @@
 
 This plugin exposes its data through PlaceholderAPI and Vault, so anything that reads PAPI can connect to it.
 
-Maintenance status for each option below was verified against the GitHub API.
+> Maintenance status was checked in November 2026. The plugin ecosystem moves fast — before relying on this page, confirm the other side is still maintained. How to check, and the blind spots of that check, are at the end of the page.
 
-> Verified November 2026. The plugin ecosystem moves fast — confirm the other side is still maintained before relying on it.
-
-## 1. Tab lists / scoreboards
+## Tab lists / scoreboards
 
 Recommended: [TAB](https://github.com/NEZNAMY/TAB). Open source, actively maintained, supports 1.21.
 
@@ -28,11 +26,9 @@ header-footer:
     - "&7Combo: &e%lle_longest_streak%"
 ```
 
-### You must raise the refresh interval (important)
+### You must raise the refresh interval
 
-TAB defaults to `default-refresh-interval: 500` (milliseconds) — twice per second. A 20-player tab list means 40 PAPI parses per second, all on the main thread.
-
-Learning data changes slowly, so 500 ms refreshes are pointless and burn CPU. Always raise it for `lle`:
+TAB defaults to `default-refresh-interval: 500` (milliseconds) — twice per second. A 20-player tab list means 40 PAPI parses per second, all on the main thread. Learning data changes slowly, so 500 ms refreshes burn CPU for nothing. Always raise it per placeholder:
 
 ```yaml
 placeholder-refresh-intervals:
@@ -43,15 +39,13 @@ placeholder-refresh-intervals:
   "%lle_accuracy%": 5000
 ```
 
-The plugin's cache keeps database pressure off, but raising the interval saves main-thread parse overhead.
+The plugin's cache keeps database pressure off; raising the interval saves main-thread parse overhead.
 
 ### First load will be briefly blank
 
-`%lle_rank%` and `%lle_coins_earned%` use async backfill. Those two slots are empty on first load and fill in a few seconds later.
+`%lle_rank%` and `%lle_coins_earned%` use async backfill. Those two slots are empty on first load and fill in a few seconds later. A rank query takes 2.5 seconds at 50,000 players, and running that on the main thread would stall ticks, so it can only be asynchronous. See [Placeholders](Placeholders-EN).
 
-That is by design — a rank query takes 2.5 seconds at 50,000 players, and running that on the main thread would stall ticks. See [Placeholders](Placeholders-EN).
-
-## 2. Leaderboards
+## Leaderboards
 
 Recommended: [AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards). Open source, actively maintained, and does exactly one thing: build leaderboards from PAPI numbers.
 
@@ -73,7 +67,7 @@ It scans all players itself and periodically pulls our placeholders to build boa
    /ajlb add %lle_accuracy_raw%
    ```
 3. Display with its placeholders:
-```
+```text
    %ajlb_lb_<board>_1_alltime_name%     → who is #1
    %ajlb_lb_<board>_1_alltime_value%    → #1's score
    %ajlb_position_<board>_alltime%      → my own position
@@ -83,23 +77,19 @@ It scans all players itself and periodically pulls our placeholders to build boa
 
 ### Pitfall: you must use `_raw`
 
-It only accepts pure numbers. `%lle_accuracy%` returns `85.3%` (percent sign) and `%lle_achievements%` returns `3/22` (slash) — it cannot parse either, and fails silently.
-
-Always use `%lle_accuracy_raw%` / `%lle_achievements_raw%` for leaderboards.
+It only accepts pure numbers, so always use `%lle_accuracy_raw%` / `%lle_achievements_raw%` for leaderboards: `%lle_accuracy%` returns `85.3%` (percent sign) and `%lle_achievements%` returns `3/22` (slash) — it cannot parse either and fails silently.
 
 ### Display options
 
 It supports holograms, NPCs, signs, and armor stands. A common setup pairs it with [DecentHolograms](https://modrinth.com/plugin/decentholograms) for floating leaderboards.
 
-## 3. Conditional triggers / quests
+## Conditional triggers / quests
 
-Recommended: [ConditionalEvents](https://github.com/ajneb97/ConditionalEvents). Free; triggers on placeholders read on a timer.
+Recommended: [ConditionalEvents](https://github.com/ajneb97/ConditionalEvents). Free; implements conditional triggers by reading placeholders on a timer.
 
 ### What problem it solves
 
-This plugin has no rich custom event set (to be precise: 1.0.7 added three events, but they remain limited). So there is no direct way to tell another plugin "this player just learned a word."
-
-ConditionalEvents' `repetitive` event reads PAPI placeholders on a tick interval and compares them — effectively simulating events with polling:
+This plugin has three custom Bukkit events — `PlayerWordLearnedEvent` / `PlayerQuizCompleteEvent` / `PlayerAchievementUnlockEvent` — so a plugin that can write listeners can connect directly. ConditionalEvents itself only reads PAPI and cannot consume events, so its `repetitive` event reads placeholders on a tick interval and compares them, effectively simulating events with polling:
 
 ```yaml
 # 7-day check-in streak → reward
@@ -116,18 +106,18 @@ streak_reward:
 ### The cost
 
 - Latency: seconds at best, not instant
-- Main-thread overhead: every check is a PAPI parse
-- Empty-string problem: async placeholders like `%lle_rank%` return an empty string on first read, so comparisons fail
+- Main-thread overhead: every check is a PAPI parse, so keep `repetitive_time` at ≥ 600 ticks
+- Empty strings: async placeholders like `%lle_rank%` return an empty string on first read, so the comparison fails — do not use them in conditions
 
-So keep `repetitive_time` reasonably large (≥ 600 ticks recommended), and do not use async placeholders in conditions.
-
-## 4. RPG levels / skills
+## RPG levels / skills
 
 Recommended: [AuraSkills](https://modrinth.com/plugin/auraskills). GPL-3.0, free, publishes a Maven artifact.
 
 ### What it enables
 
-Turn "learning English" into combat power: award RPG skill XP for correct answers.
+Turn "learning English" into server combat power: award RPG skill XP for correct answers.
+
+### Calling the API in code
 
 It publishes a Maven Central artifact `dev.aurelium:auraskills-api-bukkit:2.3.3`, so a small plugin can call:
 
@@ -135,9 +125,9 @@ It publishes a Maven Central artifact `dev.aurelium:auraskills-api-bukkit:2.3.3`
 AuraSkillsApi.get().getUser(uuid).addSkillXp(Skills.FARMING, 100);
 ```
 
-This requires writing code — not achievable through configuration alone. If you don't want to write a plugin, use the ConditionalEvents approach below.
+This requires writing code — it cannot be done through configuration alone. If you don't want to write a plugin, use the option below.
 
-### Config-only approach (no code)
+### Config-only approach
 
 ```yaml
 # ConditionalEvents: award skill XP every 100 correct answers
@@ -150,7 +140,7 @@ skill_xp:
     - 'console: auraskills xp add %player% farming 50'
 ```
 
-## 5. Permissions / titles
+## Permissions / titles
 
 Recommended: [LuckPerms](https://modrinth.com/plugin/luckperms). MIT, free, the de facto standard for permissions.
 
@@ -174,7 +164,7 @@ promote_learner:
 
 The 22 achievements are otherwise just numbers. Wired to permission groups, they unlock titles, colours, flight, teleport and other real privileges — learning suddenly pays off.
 
-## 6. Economy
+## Economy
 
 Vault is already integrated — no extra configuration needed.
 
@@ -182,27 +172,18 @@ Vault is already integrated — no extra configuration needed.
 
 ### Coins only flow out, never in
 
-The current design gives coins for answers, check-ins, challenges, and season settlement, with no sink at all. Long-running servers will inflate.
-
-Add a shop plugin as a coin sink:
+The current design gives coins for answers, check-ins, challenges, and season settlement, with no sink at all. Long-running servers will inflate. Add a shop plugin as a coin sink:
 
 | Plugin | Notes | Status |
 |---|---|---|
 | [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC shop selling items | Active |
 | [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | Player-run shops, more social | Active |
 
-## 7. Multiple servers / proxies
+## Multiple servers / proxies
 
-The plugin supports Velocity / BungeeCord cross-server broadcast (`/lea broadcast`).
+Full deployment instructions for Velocity and BungeeCord are on their own page: [Velocity Networks](Velocity-EN).
 
-Hard requirements:
-
-1. You must use MySQL (SQLite is a single-machine file; multiple servers will overwrite each other)
-2. All backend servers' system clocks must agree (same timezone + NTP sync)
-
-Clock drift causes misaligned season settlement (worst case: one server pays out twice, another gets an empty season) and wrong review due dates.
-
-See the "multi-server timezone consistency" section in [Configuration](Configuration-EN).
+The short version: you must use MySQL (SQLite is a single-machine file; multiple servers overwrite each other), all backends' clocks must agree, and `proxy.server-name` plus `proxy.inbound-secret` must be configured. The secret matters because Bukkit dispatches proxied plugin messages and payloads sent by player clients to the same callback, so without it any player with a modified client can forge announcements, achievement unlocks, and season settlements — see [Velocity Networks](Velocity-EN) for the details.
 
 ## Not recommended
 
@@ -215,26 +196,26 @@ These look appealing but do not work in practice:
 
 ### About QQ bots
 
-If you want players to check their stats from a QQ group, do not use third-party protocol clients. Use Tencent's official path:
+If you want players to check their stats from a QQ group, **do not use third-party protocol clients**. Use Tencent's official path:
 
 1. Apply for a bot at [q.qq.com](https://q.qq.com/), get the AppID and Secret
 2. Install [HuHoBot Penguin](https://github.com/HuHoBot/PenguinAgent) (Spigot/Paper adapter)
 
-It connects directly to Tencent's official bot gateway — not reverse-engineered — so there is no ban risk.
+It connects directly to Tencent's official bot gateway — not a reverse-engineered protocol — so there is no ban risk.
 
 > Note: `HuHoBot/KotlinMergeAdapter` and `SpigotAdapter` are the previous generation and are archived. The active line is Penguin — don't follow old tutorials.
 
-#### What this plugin provides
+#### What we provide on our side
 
-Since 1.0.7 there is a pure-text stats command that works from the console:
+This plugin provides a pure-text stats command, `/le stats <player>`, that works from the console:
 
 ```text
 /le stats Steve
 ```
 
-Output is plain text (no colour codes, so it renders correctly in QQ). HuHoBot's `Bird.registerBotCommand` can map a QQ group command to this server command.
+The output is plain text (no colour codes, so it renders correctly in QQ). HuHoBot's `Bird.registerBotCommand` can map a QQ group command to this server command.
 
-> Not verified: whether `Bird.runCommand`'s output is captured and relayed back to QQ has not been tested (that requires a live QQ bot environment). If it isn't captured, you'll need another way to read the output on the HuHoBot side. Treat this as untested.
+> Not verified: whether `Bird.runCommand`'s output can be captured and relayed back to QQ has not been tested (that requires a live QQ bot environment). If it isn't captured, you'll need another way to read the output on the HuHoBot side. Treat this as untested.
 
 ## Checking for yourself
 
@@ -243,6 +224,6 @@ This page deliberately avoids listing dates and star counts — they change dail
 | What to look at | Where | Why it matters |
 |---|---|---|
 | Latest release | The repository's Releases page | No release in three years usually means abandoned |
-| Whether issues get answered | Open the issue list | Maintainers answer issues |
+| Whether issues get answered | Open the issue list and read the recent few | Someone maintains it only if someone answers |
 
 **Do not rely on commit dates alone.** Some repositories still get occasional commits while their releases stopped long ago — those look alive but are no longer usable.

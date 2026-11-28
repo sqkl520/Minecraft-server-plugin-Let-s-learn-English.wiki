@@ -4,9 +4,9 @@
 
 The main config lives at `plugins/LetsLearnEnglish/config.yml` and is densely commented (in Chinese) — most of the time you can just follow the comments.
 
-## 1. What to reload
+## What to reload
 
-Most settings apply after `/lea reload`, but a subset is read once at startup and requires a restart.
+`/lea reload` covers most settings, but a subset of keys is read once at startup and requires a restart.
 
 ### What `/lea reload` does reload
 
@@ -18,7 +18,7 @@ Most settings apply after `/lea reload`, but a subset is read once at startup an
 - GUI layout and sound caches
 - The statistics service (`statistics-server.*` — reload restarts the HTTP server)
 
-### What requires a restart (important)
+### What requires a restart
 
 | Key | Why |
 |---|---|
@@ -33,7 +33,7 @@ Most settings apply after `/lea reload`, but a subset is read once at startup an
 
 ### Switches that turn off but not back on
 
-These share a trait: if they were `false` at startup, changing back to `true` requires a restart (the task was never scheduled).
+All three of these schedule their recurring task only at startup, so "`false` at startup" means the task was never scheduled at all — flipping it back to `true` only takes effect on the next start.
 
 | Switch | Behaviour |
 |---|---|
@@ -41,9 +41,9 @@ These share a trait: if they were `false` at startup, changing back to `true` re
 | `word-system.review.enabled` | Same |
 | `general.backup.enabled` | Stricter: read once at startup only — changing to `false` via reload will not stop an already-scheduled backup task |
 
-## 2. Module switches
+## Module switches
 
-Use switches to turn features off, not permissions (permission nodes only cover the three admin nodes — see [Commands](Commands-EN)).
+Use switches to turn features off, not permissions (permission nodes only cover a few admin/content entry points — see [Commands](Commands-EN)). Every key in the table below is read live, so reload applies immediately; turning a feature off does not delete data, and player progress is intact when you turn it back on.
 
 | Switch | When off |
 |---|---|
@@ -58,11 +58,7 @@ Use switches to turn features off, not permissions (permission nodes only cover 
 | `class-system.enabled` | Classes |
 | `onboarding.enabled` | Onboarding |
 
-All read live — reload applies them immediately.
-
-> Turning a feature off does not delete data. Everything is intact when re-enabled.
-
-## 3. Economy
+## Economy
 
 ### Coins are off by default
 
@@ -76,9 +72,7 @@ progress-system:
         combo-bonus: true
 ```
 
-Installing Vault and actually paying money are two separate decisions. It ships disabled; the owner turns it on.
-
-With `enabled: true`, correct answers, check-ins, daily challenges, and season settlement will really transfer coins.
+Installing Vault and actually paying money are two separate decisions. Coins require three gates to be true at once — `progress-system.enabled`, `progress-system.rewards.enabled`, and `progress-system.rewards.types.money.enabled` (the first two are on by default) — plus Vault being online. Correct answers, check-ins, daily challenges, and season settlement all go through this gate.
 
 ### Daily cap
 
@@ -89,7 +83,7 @@ money:
 
 Prevents farming. Past the cap, answers still work — only coins stop, and the player is told.
 
-## 4. Quiz modes
+## Quiz modes
 
 ```yaml
 word-system:
@@ -107,15 +101,13 @@ word-system:
 
 ### The default mode is `choice`
 
-Bare `/le word` prefers `choice`. That is the established design — multiple choice is friendliest to beginners.
-
-If all three modes are disabled, `/le word` replies that no learning mode is available.
+Bare `/le word` uses `choice`. When `choice` is disabled it falls back to `spelling` → `fill_blank`; if all three are off, the plugin replies with `word.no-modes-enabled` ("All learning modes are disabled. Please contact the admin.").
 
 ### Naming note
 
 The canonical key for fill-in-the-blank is `fill_blank` (underscore). The legacy `fill-blank` (hyphen) is still read, with the new name taking precedence.
 
-## 5. Spaced repetition
+## Spaced repetition
 
 ```yaml
 word-system:
@@ -126,21 +118,21 @@ word-system:
     mastered-review-interval-days: 30  # mastered words reviewed every 30 days
 ```
 
-`intervals` requires a restart (frozen in the constructor).
+`intervals` and `mastered-review-interval-days` both require a restart (frozen at construction).
 
 Meaning: after a correct answer, review in 1 hour; then 6 hours; then 24 hours… A wrong answer resets to the first interval.
 
-## 6. AI conversation
+## AI conversation
 
 ```yaml
 ai-chat:
   enabled: true
   api-url: "https://api.deepseek.com/v1/chat/completions"
   max-tokens: 128
-  daily-limit: 20          # turns per player per day
+  daily-round-limit: 30    # rounds per player per day; 0 or negative = unlimited
 ```
 
-The API key lives in a separate `ai_config.yml` (never committed):
+The API key lives in a separate `ai_config.yml` (not in version control; the plugin does not generate it, you must create it yourself):
 
 ```yaml
 api-key: "sk-your-key-here"
@@ -148,35 +140,27 @@ api-key: "sk-your-key-here"
 
 ### Turn it off if you don't want AI
 
-```yaml
-ai-chat:
-  enabled: false
-```
-
-`/le dialogue` is then refused; nothing else is affected. You do not need to delete the key file.
+Setting `ai-chat.enabled` to `false` makes `/le dialogue` refuse; nothing else is affected, and you do not need to delete the key file.
 
 ### About cost
 
-AI conversation is billed per use (DeepSeek's API). There are daily turn limits and cooldowns, but if you configure it, it costs money.
+AI conversation is billed per use (DeepSeek's API). The daily round limit and cooldown are only rate limits — if you configure it, it costs money.
 
-## 7. Multi-server timezone consistency (hard requirement)
+## Multi-server timezone consistency
 
-When running several backend servers sharing data via MySQL:
+When running several backend servers sharing data:
 
 1. You must use MySQL (SQLite is a single-machine file; multiple servers overwrite each other)
 2. All servers' system clocks must agree
 
 ### Why
 
-Season windows are derived as a pure function of "anchor date + fixed duration" at local-day granularity. All servers must share a timezone, otherwise:
-
-- Season boundaries misalign: server A thinks today is day 30, server B thinks day 31
-- Worst case: one server pays out twice, another gets an empty season
-- Review due dates compute incorrectly
+Season windows are derived as a pure function of "anchor date + fixed duration" at local-day granularity. A timezone mismatch shifts the season boundaries — server A thinks today is day 30, server B thinks day 31; worst case one server pays out twice while another gets an empty season. Review due dates compute incorrectly too.
 
 ### How to verify
 
 ```bash
+# check the timezone
 timedatectl
 
 # You should see the same timezone with NTP sync on:
@@ -184,15 +168,17 @@ timedatectl
 #   System clock synchronized: yes
 ```
 
-`season.anchor-date` must be identical across all servers' `config.yml`.
+`season.anchor-date` must be identical in every backend's `config.yml`; changing `duration-days` or `anchor-date` requires changing all servers and reloading them together.
 
-## 8. Database
+The full proxy deployment (inbound signing, `proxy.server-name`, loop suppression, cross-server cache limits) is on the [Velocity Networks](Velocity-EN) page.
+
+## Database
 
 ### SQLite (default)
 
 Zero configuration. The file is `plugins/LetsLearnEnglish/playerdata.db`.
 
-Stop the server before backing up — in WAL mode, copying only the `.db` file misses unmerged transactions. See [Maintenance](Maintenance-EN).
+**Manual backups must be taken with the server stopped** — in WAL mode, copying only the `.db` file misses unmerged transactions. See [Maintenance](Maintenance-EN).
 
 ### MySQL
 
@@ -202,7 +188,7 @@ database:
   mysql:
     host: localhost
     port: 3306
-    database: minecraft
+    database: letslearnenglish
     username: youruser
     password: yourpassword
     table-prefix: "lle_"
@@ -212,15 +198,16 @@ The JDBC driver is shaded into the plugin JAR; nothing extra to install.
 
 **Changing `database.*` requires a restart** (the connection is established only at startup).
 
-## 9. Statistics panel
+## Statistics panel
 
 ```yaml
 statistics-server:
   enabled: false            # off by default
   bind-address: "127.0.0.1" # localhost only
   port: 8080
-  ip-whitelist:
+  ip-whitelist:               # CIDR supported
     - "127.0.0.1"
+    - "192.168.1.0/24"        # private-network example from the defaults
   auth:
     username: "admin"
     password: "changeme"    # ← change this!
@@ -235,17 +222,15 @@ statistics-server:
 
 ### Why the cache is 120 seconds
 
-Each panel refresh runs several full-table aggregates; "distinct words answered" alone takes about 4.8 seconds on a 50,000-player database. Those queries hold the database connection lock the whole time — without caching, every 60 seconds the whole server's database operations would queue for 5 seconds.
+Each panel refresh runs 5 full-table aggregates, one of which — "distinct words answered by players" — takes about 4.8 seconds on a 50,000-player database; all 5 together take about 5.5 seconds. Those queries hold the single database connection lock the entire time — without caching, every 60 seconds the whole server's database operations would queue for 5+ seconds.
 
-## 10. Language files
+## Language files
 
 `messages/zh.yml` and `messages/en.yml`.
 
 ### Your edits survive upgrades
 
-Upgrades use a merge-style process: your custom values are kept, new keys are added, obsolete keys are retained, and a `.bak` snapshot is made before upgrading.
-
-So you can safely edit messages — upgrades will not overwrite them.
+Upgrades merge language files: your edited values are kept, new keys are added, obsolete keys are retained, and a `.bak` snapshot is taken before upgrading. Upgrades do not overwrite your text.
 
 ### Don't touch the version number
 
@@ -253,6 +238,6 @@ So you can safely edit messages — upgrades will not overwrite them.
 
 ## Full default config
 
-The default config is 740+ lines, commented in Chinese. Read `plugins/LetsLearnEnglish/config.yml` directly.
+The default config is 850+ lines, fully commented in Chinese. `plugins/LetsLearnEnglish/config.yml` is the source of truth.
 
-The comments usually explain why something is designed that way; read them before changing something.
+The comments on key sections usually explain why something is designed that way; read them before changing something.
