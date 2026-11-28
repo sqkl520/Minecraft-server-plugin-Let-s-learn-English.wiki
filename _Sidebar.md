@@ -7,6 +7,7 @@
 - [命令参考](Commands)
 - [占位符](Placeholders)
 - [插件联动](Integrations)
+- [Velocity 多子服](Velocity)
 - [故障排查](Troubleshooting)
 - [更新与维护](Maintenance)
 
@@ -17,6 +18,7 @@ English
 - [Commands](Commands-EN)
 - [Placeholders](Placeholders-EN)
 - [Integrations](Integrations-EN)
+- [Velocity Networks](Velocity-EN)
 - [Troubleshooting](Troubleshooting-EN)
 - [Maintenance](Maintenance-EN)
 

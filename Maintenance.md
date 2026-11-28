@@ -66,7 +66,7 @@ cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
 | 报告清理 | 自动 | `exports/reports/` 超过 `report.keep-days`（默认 30 天）的会在下次生成时惰性清理 |
 | 动态流清理 | 自动 | 超过 `social.feed.retention-days`（默认 7 天）的动态连同鼓励记录一起清 |
 
-## 备份数据库（重点）
+## 备份数据库
 
 ### 必须停服
 
@@ -99,7 +99,9 @@ SQLite 的 `DELETE` / `UPDATE` 只把页面标记为可复用，不归还操作�
 
 自动备份回收不了这些空洞：`VACUUM INTO` 只生成副本文件，主库一个字节都不变。整理必须用就地 `VACUUM`。
 
-### 手动步骤（建议停机维护窗口做）
+### 手动步骤
+
+建议在停机维护窗口做，`VACUUM` 持写锁且耗时与库体积成正比。
 
 ```bash
 cd plugins/LetsLearnEnglish/

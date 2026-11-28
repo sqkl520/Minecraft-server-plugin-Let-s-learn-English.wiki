@@ -6,7 +6,7 @@
 
 > 维护状态核实于 2026 年 11 月。插件生态变化快，看到这篇时请先确认对方是否还在维护。核实方法和它的盲区见文末。
 
-## 一、Tab 栏 / 计分板
+## Tab 栏 / 计分板
 
 推荐：[TAB](https://github.com/NEZNAMY/TAB)（1101 ★，最后提交 2026-11-24，活跃）
 
@@ -26,7 +26,7 @@ header-footer:
     - "&7连击: &e%lle_longest_streak%"
 ```
 
-### 必须调刷新间隔（重要）
+### 必须调刷新间隔
 
 TAB 默认 `default-refresh-interval: 500`（毫秒），每秒解析 2 次。一块挂 20 人的 Tab 榜 = 每秒 40 次 PAPI 解析，全在主线程。学习数据本来变化就慢，500ms 刷新白烧 CPU，一定要按占位符单独调高：
 
@@ -45,7 +45,7 @@ placeholder-refresh-intervals:
 
 `%lle_rank%` 和 `%lle_coins_earned%` 是异步补读的。第一次加载时那两格是空的，几秒后自动补上。名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick，所以只能异步。详见 [占位符](Placeholders)。
 
-## 二、排行榜
+## 排行榜
 
 推荐：[AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards)（31 ★，最后提交 2026-10-15，活跃）
 
@@ -83,7 +83,7 @@ placeholder-refresh-intervals:
 
 它支持全息字、NPC、告示牌、盔甲架。常见的组合是配 [DecentHolograms](https://modrinth.com/plugin/decentholograms) 做悬浮排行榜。
 
-## 三、条件触发 / 任务
+## 条件触发 / 任务
 
 推荐：[ConditionalEvents](https://github.com/ajneb97/ConditionalEvents)（57 ★，最后提交 2026-10-09，活跃）
 
@@ -109,7 +109,7 @@ streak_reward:
 - 主线程开销：每次检查都是一次 PAPI 解析，所以 `repetitive_time` 建议 ≥ 600 tick
 - 空串：`%lle_rank%` 等异步占位符首次读是空串，条件比较会失败，别拿它们做条件
 
-## 四、RPG 等级 / 技能
+## RPG 等级 / 技能
 
 推荐：[AuraSkills](https://modrinth.com/plugin/auraskills)（354 ★，最后提交 2026-11-22，GPL-3.0，免费）
 
@@ -127,7 +127,7 @@ AuraSkillsApi.get().getUser(uuid).addSkillXp(Skills.FARMING, 100);
 
 这需要写代码，不是纯配置能搞定的。不想写插件就用下面的方案。
 
-### 纯配置方案（不写代码）
+### 纯配置方案
 
 ```yaml
 # ConditionalEvents：每答对 100 题给一次技能经验
@@ -140,7 +140,7 @@ skill_xp:
     - 'console: auraskills xp add %player% farming 50'
 ```
 
-## 五、权限 / 称号
+## 权限 / 称号
 
 推荐：[LuckPerms](https://modrinth.com/plugin/luckperms)（2329 ★，最后提交 2026-11-04，MIT，免费）
 
@@ -164,7 +164,7 @@ promote_learner:
 
 22 个成就本来只是数字。接到权限组之后，它们能解锁称号、颜色、飞行、传送等实际特权——学习立刻有了回报。
 
-## 六、经济
+## 经济
 
 Vault 已接入，不需要额外配置。
 
@@ -179,18 +179,11 @@ Vault 已接入，不需要额外配置。
 | [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC 商店，卖实物 | 2026-10-29，活跃 |
 | [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | 玩家互相开店，更社交 | 2026-11-07，活跃 |
 
-## 七、多子服 / 代理
+## 多子服 / 代理
 
-插件支持 Velocity / BungeeCord 的跨服广播（`/lea broadcast`）。
+Velocity 与 BungeeCord 的完整部署说明单独成页：[Velocity 多子服](Velocity)。
 
-硬性要求：
-
-1. 必须用 MySQL（SQLite 是单机文件，多服会互相覆盖）
-2. 所有子服的系统时钟必须一致（同一时区 + NTP 同步）
-
-时钟不一致的后果：赛季结算错位（最坏情况是一服多发一次、另一服空季）、复习到期时间算错。
-
-配置见 [配置指南](Configuration) 的「多子服时区一致性」一节。
+最短版本：必须用 MySQL（SQLite 是单机文件，多服会互相覆盖），所有子服时钟必须一致，并配好 `proxy.server-name` 与 `proxy.inbound-secret`。
 
 ## 明确不推荐
 

@@ -4,7 +4,7 @@
 
 主配置在 `plugins/LetsLearnEnglish/config.yml`，注释很详细（中文），大部分情况照着注释改就行。
 
-## 一、改完要重载什么
+## 改完要重载什么
 
 `/lea reload` 覆盖大部分配置，但有一批键只在启动时读一次，改了必须重启。
 
@@ -41,7 +41,7 @@
 | `word-system.review.enabled` | 同上 |
 | `general.backup.enabled` | 更严格：只在启动时读一次，reload 改成 `false` 也停不掉已排程的备份任务 |
 
-## 二、模块开关
+## 模块开关
 
 关功能用开关，不要用权限（权限节点只覆盖少数管理/内容入口，见 [命令参考](Commands)）。下表的键都是点读式，reload 即生效；关掉不删数据，重新打开后玩家进度完整。
 
@@ -58,7 +58,7 @@
 | `class-system.enabled` | 班级 |
 | `onboarding.enabled` | 新手引导 |
 
-## 三、经济配置
+## 经济配置
 
 ### 默认不发金币
 
@@ -83,7 +83,7 @@ money:
 
 防刷币。超过后答题照常，只是不发币，玩家会收到提示。
 
-## 四、学习模式配置
+## 学习模式配置
 
 ```yaml
 word-system:
@@ -107,7 +107,7 @@ word-system:
 
 填空模式的规范键名是 `fill_blank`（下划线），旧名 `fill-blank`（连字符）仍兼容读取，新名存在时优先。
 
-## 五、复习系统
+## 复习系统
 
 ```yaml
 word-system:
@@ -122,7 +122,7 @@ word-system:
 
 含义：答对一个词后，1 小时后该复习；再过 6 小时；再过 24 小时……答错则回到第一档。
 
-## 六、AI 对话
+## AI 对话
 
 ```yaml
 ai-chat:
@@ -146,7 +146,7 @@ api-key: "sk-your-key-here"
 
 按量计费（DeepSeek API）。每日轮次上限和冷却只是限速，配了就会花钱。
 
-## 七、多子服时区一致性（硬性前提）
+## 多子服时区一致性
 
 多子服共用数据时：
 
@@ -170,7 +170,9 @@ timedatectl
 
 多子服的 `config.yml` 里 `season.anchor-date` 必须完全相同；改 `duration-days` 或 `anchor-date` 要所有子服同步改、同时 reload。
 
-## 八、数据库
+代理网络的完整部署（入站签名、`proxy.server-name`、回环去重、跨服缓存限制）见 [Velocity 多子服](Velocity)。
+
+## 数据库
 
 ### SQLite（默认）
 
@@ -196,7 +198,7 @@ JDBC 驱动已 shade 进插件 JAR，不需要另外装。
 
 **改 `database.*` 必须重启**（连接只在启动时建立）。
 
-## 九、统计面板
+## 统计面板
 
 ```yaml
 statistics-server:
@@ -222,7 +224,7 @@ statistics-server:
 
 面板每次刷新要跑 5 条全表聚合，其中「被玩家答过的不同单词数」在 5 万玩家库上约 4.8 秒，5 条合计约 5.5 秒。这些查询全程持数据库唯一连接锁——不缓存就等于每 60 秒让全服数据库操作排队 5 秒多。
 
-## 十、语言文件
+## 语言文件
 
 `messages/zh.yml` 和 `messages/en.yml`。
 

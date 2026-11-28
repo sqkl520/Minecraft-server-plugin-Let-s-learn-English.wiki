@@ -4,13 +4,13 @@
 
 按症状查。重启会破坏错误现场，先看日志再动手。
 
-## 插件加载不上
+## 1. 插件加载不上
 
 症状：启动后控制台没有 `[LetsLearnEnglish]` 日志，或者一片红色报错。
 
 按顺序查：
 
-### 1. Java 版本
+### 1.1 Java 版本
 
 ```bash
 java -version
@@ -18,7 +18,7 @@ java -version
 
 看到 `1.8.0` 或 `17.x` 就是这个问题。需要 Java 21（26.x 服务端需要 Java 25）。从 [Adoptium](https://adoptium.net/) 下载。
 
-### 2. 服务端不是 Paper
+### 1.2 服务端不是 Paper
 
 ```text
 version
@@ -26,11 +26,11 @@ version
 
 必须是 Paper 1.21.4+。Spigot 会直接 `NoSuchMethodError`——代码用了 Paper 专属的 Adventure API。
 
-### 3. JAR 选错了
+### 1.3 JAR 选错了
 
 看 [安装与依赖](Installation) 的选包表。1.21.x 装 `-mc26` 包会被服务端直接拒绝（`api-version` 高于服务端版本）。
 
-### 4. JAR 不完整
+### 1.4 JAR 不完整
 
 正常的 JAR 约 3.4 MB（含 shade 进去的 MySQL 驱动）。如果只有 1 MB 左右，说明下载不完整或构建时 shade 没跑。
 
@@ -40,13 +40,13 @@ unzip -l "Let's Learn English!-1.0.7.jar" | grep -c "com/mysql/"
 
 大于 0 就说明驱动在里面。
 
-### 5. 看完整日志
+### 1.5 看完整日志
 
 ```bash
 grep -i "letslearnenglish" logs/latest.log | tail -50
 ```
 
-## GUI 打不开 / 点击没反应
+## 2. GUI 打不开 / 点击没反应
 
 | 可能原因 | 怎么办 |
 |---|---|
@@ -55,7 +55,7 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 | 玩家正在答题会话里 | 必须先完成或停止当前会话才能回主菜单 |
 | 被反作弊/物品保护插件拦了 | 检查这类插件是否拦截 GUI 交互 |
 
-## 答题功能异常
+## 3. 答题功能异常
 
 症状：倒计时重复、答对没反馈、关掉 GUI 后没法在聊天栏答题。
 
@@ -87,14 +87,14 @@ ai-chat:
 
 > `general.debug` 已废弃，改了没效果。
 
-## 成就解不开
+## 4. 成就解不开
 
 1. 看 `achievements-config.yml` 里该成就是不是 `enabled: true`
 2. 如果 `time-limit.enabled: true`，确认当前时间在区间内
 3. 看控制台有没有 `WARNING` / `SEVERE`
 4. `/lea reload` 清空成就缓存后重试
 
-## MySQL 连不上
+## 5. MySQL 连不上
 
 症状：`CommunicationsException` / `Access denied for user` / `ClassNotFoundException: com.mysql.cj.jdbc.Driver`，然后插件被禁用。
 
@@ -121,7 +121,7 @@ database:
 4. 防火墙放行 3306 了吗
 5. `ClassNotFoundException: com.mysql.cj.jdbc.Driver` → 确认用的是官方发布的 JAR；自己构建的话检查 `maven-shade-plugin` 的 `shade-mysql-driver` 有没有执行
 
-## 数据库文件损坏
+## 6. 数据库文件损坏
 
 症状：`database disk image is malformed`
 
@@ -154,7 +154,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 插件生成的备份用 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验**明确报告损坏**（`malformed` / `not a database` / `corrupt`）时会删除该备份并告警；如果校验本身跑不起来（`SQLITE_BUSY`、磁盘 IO 错误等），只记 SEVERE 并**保留**文件。所以备份目录里可能留下未经确认的文件，恢复前最好自己再跑一次 `PRAGMA quick_check`。
 
-## 内存溢出
+## 7. 内存溢出
 
 症状：`OutOfMemoryError`
 
@@ -166,13 +166,13 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 > `database.mysql.pool-size` 是死键——插件用单连接，没有连接池，改它没效果。
 
-## 计分板上名次是空的
+## 8. 计分板上名次是空的
 
 这是设计如此，不是 bug。`%lle_rank%` 和 `%lle_coins_earned%` 走异步补读：首次读到时返回空串，后台查完再填充——名次查询在 5 万玩家时要 2.5 秒，放主线程会卡 tick。几秒后自动补上。
 
 一直空着的话，看 [占位符](Placeholders) 页的缓存与异步补读一节。
 
-## 提交 Bug 时要带什么
+## 9. 提交 Bug 时要带什么
 
 1. 开 `ai-chat.debug: true`，`/lea reload`
 2. 复现问题

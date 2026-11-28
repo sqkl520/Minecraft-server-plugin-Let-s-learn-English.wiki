@@ -41,7 +41,8 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 | [配置指南](Configuration) | `config.yml` 每一段怎么配、热重载范围 |
 | [命令参考](Commands) | `/le` 玩家命令、`/lea` 管理命令、权限节点 |
 | [占位符](Placeholders) | 18 个固定占位符 + 成就动态位 + 隐私规则 + 性能说明 |
-| [插件联动](Integrations) | 接 TAB 栏、AJLeaderboards 排行榜、数据库/代理 |
+| [插件联动](Integrations) | 接 TAB 栏、AJLeaderboards 排行榜、ConditionalEvents |
+| [Velocity 多子服](Velocity) | 代理网络下的配置、入站签名、无跨服缓存失效的限制 |
 | [故障排查](Troubleshooting) | 加载失败、GUI 打不开、MySQL 连不上、数据库损坏 |
 | [更新与维护](Maintenance) | 升级流程、WAL 备份的坑、卸载 |
 

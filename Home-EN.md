@@ -47,7 +47,8 @@ Vault (coin rewards) and PlaceholderAPI (`%lle_*%` placeholders) are both option
 | [Configuration](Configuration-EN) | Every section of `config.yml`, what `/lea reload` actually reloads |
 | [Commands](Commands-EN) | `/le` player commands, `/lea` admin commands, permission nodes |
 | [Placeholders](Placeholders-EN) | All 20 PAPI placeholders, privacy rules, performance notes |
-| [Integrations](Integrations-EN) | TAB lists, AJLeaderboards, databases and proxies |
+| [Integrations](Integrations-EN) | TAB lists, AJLeaderboards, ConditionalEvents |
+| [Velocity Networks](Velocity-EN) | Proxy setup, inbound signing, the no-cache-invalidation limitation |
 | [Troubleshooting](Troubleshooting-EN) | Load failures, broken GUIs, MySQL errors, corrupted databases |
 | [Maintenance](Maintenance-EN) | Upgrade flow, the WAL backup trap, uninstalling |
 
