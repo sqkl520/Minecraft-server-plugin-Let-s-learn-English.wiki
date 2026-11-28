@@ -52,7 +52,7 @@ With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) i
 | Placeholder | Returns | Notes |
 |---|---|---|
 | `%lle_duel_wins%` | Duel wins | Empty string on first read; filled in once loaded |
-| `%lle_review_due%` | Words due for review | Currently always empty — see below |
+| `%lle_review_due%` | Words due for review | Bare integer; empty while unknown — see below |
 
 ## For third-party plugins doing numeric comparison
 
@@ -79,9 +79,15 @@ An empty string means "not known yet", not "none". On a scoreboard it is simply 
 | Duel wins read failed | `0`, cached for 30 seconds (known source-level issue — see below) |
 | `streak` / `longest_streak` database error | `0` |
 
-### Why `%lle_review_due%` is always empty
+### What `%lle_review_due%` returns, and its limits
 
-This is deliberate, not unfinished work. Counting words due for review requires querying the `word_progress` table, and PAPI's `onRequest` runs on the main thread — querying the database there turns scoreboard refreshes into tick stalls. No accessor exists that reads cache only and returns unknown on a miss, so this placeholder honestly stays blank; it will return real numbers once that accessor lands.
+The number of words due for review, as a bare integer (for example `7`). `0` means "checked, and nothing is due right now" — a confirmed result. An empty string means "unknown", which happens in three cases: the player UUID is missing, this session's progress read failed, or the player's review data is not in memory (offline, or never loaded).
+
+The value reads memory only and never queries the database, so refreshing it on a scoreboard causes no tick stalls.
+
+**With several sub-servers sharing one MySQL database, this number has no reliable upper bound.** Reviews on another server never flow back into this server's memory, and loading a player only fills in words that are missing rather than overwriting existing ones — so not even a reload refreshes the old timestamps. It converges only when that player rejoins. Until then the number can be too high (words another server just reviewed still count as due here) or too low (words learned elsewhere are not known here yet). On a single server it is accurate immediately.
+
+**It is gated by `showResults`**: when someone else views a player who has turned off "show results", they get the privacy placeholder instead of the real count. The number reveals how many words a player has learned and how far along they are, which puts it in the same family as `words`.
 
 ## Privacy rules
 
