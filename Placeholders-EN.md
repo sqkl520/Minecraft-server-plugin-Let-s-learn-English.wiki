@@ -11,7 +11,7 @@ With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) i
 | Placeholder | Returns | Example |
 |---|---|---|
 | `%lle_score%` | Total learning score | `12480` |
-| `%lle_words%` | Cumulative correct answers (same value as `%lle_correct%`; counts answer attempts, not distinct words) | `1032` |
+| `%lle_words%` | Cumulative correct answers (same value as `%lle_correct%`; answering the same word repeatedly counts again — not a distinct-word count) | `1032` |
 | `%lle_accuracy%` | Accuracy, with percent sign | `85.3%` |
 | `%lle_accuracy_raw%` | Accuracy, bare number | `85.3` |
 | `%lle_sessions%` | Total learning sessions | `42` |
@@ -87,7 +87,7 @@ An empty string means "not known yet", not "none". On a scoreboard it is simply 
 
 ### What `%lle_review_due%` returns, and its limits
 
-The number of words due for review, as a bare integer (for example `7`). `0` means "checked, and nothing is due right now" — a confirmed result. An empty string means "unknown", which happens in three cases: the player UUID is missing, this session's progress read failed, or the player's review data is not in memory (offline, or never loaded).
+The number of words due for review, as a bare integer (for example `7`). `0` means "checked, and nothing is due right now" — a confirmed result. An empty string means "unknown", which has four sources: (1) this session's progress read failed (`isStatsUnloaded`, so memory is an empty shell); (2) the review data was never read in full (never loaded, player offline, or the maps were rebuilt empty by a write path after a reload cleared them — decided by `reviewProgressReadComplete`, not merely by whether the maps exist); (3) a runtime half-initialised state (during a reload teardown, `wordManager` or `reviewScheduler` is null); (4) the player UUID is missing (a defensive check the normal call chain never reaches).
 
 The value lookup itself reads memory only (two review maps, zero SELECTs), so computing the number does not query the database. But the resolution chain runs a privacy-gate read before it — `loadProfileSettingsForDisplay` — and on a privacy-cache miss that runs a synchronous SELECT of one row from `player_profiles`; an offline target always misses (the key is dropped on quit). So refreshing this on a scoreboard is **not** zero-query: a hologram showing 20 offline players costs at most one query per target per 30 seconds — a non-empty result goes into the outer 30-second cache, so it is not queried every tick; when the refresh interval is under 30 seconds the extra refreshes are served from cache.
 

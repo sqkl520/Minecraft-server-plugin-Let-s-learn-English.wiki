@@ -25,7 +25,7 @@ The project ships two JARs built from identical source with different compile ta
 | JAR | Server support | Java required |
 |---|---|---|
 | `Let's Learn English!-<version>.jar` | MC 1.21.4 – 1.21.11 | Java 21+ |
-| `Let's Learn English!-<version>-mc26.jar` | MC 26.1+ (incl. 26.2 / 26.3…) | Java 25+ |
+| `Let's Learn English!-<version>-mc26.jar` | MC 26.1+ (26.3 build-verified, not run on a real server; 26.1 / 26.2 are the same API generation and equally untested) | Java 25+ |
 
 ### Why two builds
 

@@ -67,7 +67,7 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 
 | 上限 | 默认 | 到达后 |
 |---|---|---|
-| `word-system.daily-limit` | 50 | 仍可答题，但不再发金币 |
+| `word-system.daily-limit` | 50 | 超过 `daily-limit` 后不再发金币（默认上限 50 时，第 50 题仍发币，第 51 题起停发），答题本身不受影响 |
 | `money.daily-cap` | 500 | 同样只停金币，学习不受影响 |
 
 ### 检查聊天过滤插件
@@ -162,7 +162,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.restored'"
 
 1. 把 `general.auto-save-interval` 从 5 分钟调到 10–15 分钟
 2. 关掉自动备份：`general.backup.enabled: false`
-3. PlaceholderAPI 的解析结果自带 30 秒缓存，不用调整
+3. 本插件的 `%lle_*%` 解析结果带 30 秒缓存（由 `LLEPapiExpansion` 自身实现，不是 PlaceholderAPI 的框架行为），不用调整
 
 > `database.mysql.pool-size` 是死键——插件用单连接，没有连接池，改它没效果。
 

@@ -29,7 +29,7 @@ The file you get from GitHub Releases uses **dots** (`Let.s.Learn.English.-1.0.7
 
 `stop`, then start again. Don't use the server's built-in `/reload` — the database connection and some periodic tasks won't rebuild correctly.
 
-## The config assets upgrade in completely different ways
+## The four config assets upgrade in completely different ways
 
 | Asset | What happens on upgrade | Your edits |
 |---|---|---|

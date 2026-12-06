@@ -10,7 +10,7 @@ The four nodes early docs told people to configure — `letslearnenglish.use` / 
 
 ## Player commands `/le`
 
-Aliases: `/learnenglish`, `/learn`, `/english`
+Command `/learnenglish`; aliases `/le`, `/learn`, `/english`
 
 ### Learning
 
@@ -38,10 +38,10 @@ Word bank tiers: `beginner` / `intermediate` / `advanced`. Bare `/le word` defau
 | Command | Description |
 |---|---|
 | `/le dialogue` | Open scenario selection |
-| `/le dialogue <scenario>` | Start that scenario directly (run again to exit) |
+| `/le dialogue <scenario>` | Start that scenario directly (run again to exit); extra arguments are ignored |
 | `/le history` | View conversation history and AI feedback |
-| `/le save_scenario <name>` | Export the current conversation as a share code |
-| `/le load_scenario <code>` | Import a shared scenario code (needs `scenario.import`) |
+| `/le save_scenario <name>` | Export the current conversation as a share code; extra arguments are ignored |
+| `/le load_scenario <code>` | Import a shared scenario code (needs `scenario.import`); extra arguments are ignored |
 
 Built-in scenarios:
 
@@ -59,12 +59,12 @@ Built-in scenarios:
 | Command | Description |
 |---|---|
 | `/le progress` or `/le profile` | View your own profile |
-| `/le profile <player>` | View someone else's profile (online players only; refused if they are hidden). For offline players use `/le stats <player>` (which resolves through the `player_data` directory) |
+| `/le profile <player>` | View someone else's profile (online players only; refused if they are hidden; extra arguments are ignored). For offline players use `/le stats <player>` (which resolves through the `player_data` directory) |
 | `/le stats` | Same as above — opens the profile GUI |
 | `/le stats <player>` | Plain-text stats (works from console — see below) |
 | `/le leaderboard` | Leaderboards |
 | `/le challenge` | Today's challenge progress |
-| `/le square [mode]` | English square (`feed` / `weekly` / `monthly` / `alltime` / `all`) |
+| `/le square [mode]` | English square (`feed` / `weekly` / `monthly` / `alltime` / `all`; an invalid value or extra arguments are ignored and the default page opens) |
 | `/le duel <player>` | Challenge someone to a word duel |
 | `/le duel accept` | Accept a duel invitation |
 | `/le duel quit` | Leave a duel |
@@ -72,7 +72,7 @@ Built-in scenarios:
 | `/le duel cancel <player>` | Force-dissolve a duel (needs `admin`; no winner is decided) |
 | `/le checkin` | Daily check-in |
 | `/le season` | Current season and your rank |
-| `/le class` | Your class and class leaderboard (requires `class-system.enabled` and `season.enabled`) |
+| `/le class` | Your class and class leaderboard (requires `class-system.enabled` and `season.enabled`, and an active season — `season.anchor-date` not later than today, otherwise the whole season system stays dormant) |
 | `/le guide` | Onboarding progress |
 | `/le help` | Help |
 
@@ -108,7 +108,7 @@ The console (including QQ bots) is **also** subject to both gates. `viewerId` on
 
 ## Admin commands `/lea`
 
-Alias: `/learnadmin`
+Command `/learnadmin`; alias `/lea`
 
 | Command | Description | Permission |
 |---|---|---|
@@ -123,7 +123,7 @@ Alias: `/learnadmin`
 | `/lea duel cancel <player>` | Force-dissolve a duel (no winner) | `admin` |
 | `/lea report <player\|all> [period]` | Generate a parent/teacher report (TXT) | `report` or `admin` |
 | `/lea class create\|delete\|add\|remove\|list` | Class management | `admin` |
-| `/lea ignore-update` | Ignore this startup's update notice | `admin` |
+| `/lea ignore-update` | Ignore this startup's update notice (players only; from console it replies `admin.player-only`) | `admin` |
 | `/lea help` | Admin help | `admin` |
 
 ### Resetting player data

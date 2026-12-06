@@ -84,5 +84,6 @@ Vault（金币奖励）和 PlaceholderAPI（`%lle_*%` 占位符）都是可选�
 - [问题反馈](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/issues)
 - [贡献指南](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/CONTRIBUTING.md)
 - [安全政策](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/SECURITY.md)
-- [Web 统计面板](http://127.0.0.1:8080/)（需开启 `statistics-server.enabled`）
 - [文档站](https://sqkl520.github.io/Minecraft-server-plugin-Let-s-learn-English/)
+
+Web 统计面板在本机地址 `http://127.0.0.1:8080/` 提供（需在 `config.yml` 开启 `statistics-server.enabled`，默认关闭）。默认只监听回环地址（`statistics-server.bind-address` 出厂 `127.0.0.1`），所以只有运行服务器的这台机器能访问；把它改成内网地址或 `0.0.0.0` 就会暴露到网络上，那种情况下必须同时换掉默认口令（出厂 `changeme`，默认口令配非回环绑定会拒绝启动）并收紧 `ip-whitelist`。它不是公网站点。

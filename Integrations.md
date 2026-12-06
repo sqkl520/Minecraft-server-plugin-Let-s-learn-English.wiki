@@ -4,11 +4,11 @@
 
 本插件通过 PlaceholderAPI 和 Vault 对外提供数据，任何读 PAPI 的插件都能接。
 
-> 维护状态核实于 2026 年 11 月。插件生态变化快，看到这篇时请先确认对方是否还在维护。核实方法和它的盲区见文末。
+> 维护状态需自行按文末方法核实。插件生态变化快，看到这篇时请先确认对方是否还在维护。核实方法和它的盲区见文末；本页不对任何插件的维护状态作时效承诺。
 
 ## Tab 栏 / 计分板
 
-推荐：[TAB](https://github.com/NEZNAMY/TAB)。开源、活跃维护，支持 1.21。
+推荐：[TAB](https://github.com/NEZNAMY/TAB)。开源，支持 1.21；采用前请按文末方法自行确认它仍在维护。
 
 ### 怎么接
 
@@ -51,7 +51,7 @@ placeholder-refresh-intervals:
 
 ## 排行榜
 
-推荐：[AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards)。开源、活跃维护，专门做「读 PAPI 数值建榜」这一件事。
+推荐：[AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards)。开源，专门做「读 PAPI 数值建榜」这一件事；采用前请按文末方法自行确认它仍在维护。
 
 ### 为什么用它而不是自己做
 
@@ -198,8 +198,8 @@ Vault 已接入，不需要额外配置。
 
 | 插件 | 说明 | 维护状态 |
 |---|---|---|
-| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC 商店，卖实物 | 活跃 |
-| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | 玩家互相开店，更社交 | 活跃 |
+| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC 商店，卖实物 | 维护状态请按文末方法自行核实 |
+| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | 玩家互相开店，更社交 | 维护状态请按文末方法自行核实 |
 
 ## 多子服 / 代理
 
@@ -213,7 +213,7 @@ Velocity 与 BungeeCord 的完整部署说明单独成页：[Velocity 多子服]
 
 | 插件 | 为什么不推荐 |
 |---|---|
-| go-cqhttp | 最后一个发行版停在 2023-10-09，三年没更新。仓库虽然还有零星提交，但社区反馈它因腾讯强制登录签名校验已无法登录 |
+| go-cqhttp | 最后一个发行版停在 2023-10-09，三年没更新（已核实 Release 页）；仓库虽然还有零星提交，但据社区反馈（未在本次核实中实测）它因腾讯强制登录签名校验已无法登录 |
 | NapCat / Lagrange | 能跑，但都是第三方协议实现，腾讯服务条款不允许，有封号风险。要用 QQ 机器人就走官方路线（见下方） |
 
 ### 关于 QQ 机器人

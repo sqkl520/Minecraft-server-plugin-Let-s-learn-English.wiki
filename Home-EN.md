@@ -84,5 +84,6 @@ The lower bound comes from the paper-api version the plugin compiles against; th
 - [Report an issue](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/issues)
 - [Contributing](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/CONTRIBUTING-EN.md)
 - [Security policy](https://github.com/sqkl520/Minecraft-server-plugin-Let-s-learn-English/blob/main/SECURITY-EN.md)
-- [Web statistics panel](http://127.0.0.1:8080/) (requires `statistics-server.enabled`)
 - [Documentation site](https://sqkl520.github.io/Minecraft-server-plugin-Let-s-learn-English/)
+
+The web statistics panel is served at the local address `http://127.0.0.1:8080/` (requires `statistics-server.enabled` in `config.yml`; off by default). It listens on the loopback address only by default (`statistics-server.bind-address` ships as `127.0.0.1`), so only the machine running the server can reach it; changing that value to a LAN address or `0.0.0.0` exposes it to the network, in which case you must also replace the default password (shipped as `changeme` — a default password combined with a non-loopback bind refuses to start) and narrow `ip-whitelist`. It is not a public site.

@@ -101,7 +101,7 @@ word-system:
 
 ### The default mode is `choice`
 
-Bare `/le word` uses `choice`. When `choice` is disabled it falls back to `spelling` → `fill_blank`; if all three are off, the plugin replies with `word.no-modes-enabled` ("All learning modes are disabled. Please contact the admin.").
+Bare `/le word` uses `choice`. When `choice` is disabled it falls back to `spelling` → `fill_blank`; if all three are off, the plugin replies with `word.no-modes-enabled` (which tells the player to contact the admin).
 
 ### Naming note
 
@@ -224,7 +224,7 @@ statistics-server:
 
 ### Why the cache is 120 seconds
 
-Each panel refresh runs 5 full-table aggregates, one of which — "distinct words answered by players" — takes about 4.8 seconds on a 50,000-player database; all 5 together take about 5.5 seconds. Those queries hold the single database connection lock the entire time — without caching, every 60 seconds the whole server's database operations would queue for 5+ seconds.
+Each panel refresh runs 6 aggregate reads (5 counts plus one 7-day curve whose implementation issues 2 separate SQL statements — 7 statements in total). One of them — "distinct words answered by players" — takes about 4.8 seconds on a 50,000-player database, and the 5 counts together take about 5.5 seconds (the 7-day curve is extra). Those queries hold the single database connection lock the entire time — without caching, every 60 seconds the whole server's database operations would queue for 5+ seconds.
 
 ## Language files
 

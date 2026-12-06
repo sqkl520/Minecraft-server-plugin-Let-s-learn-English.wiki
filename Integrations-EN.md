@@ -4,11 +4,11 @@
 
 This plugin exposes its data through PlaceholderAPI and Vault, so anything that reads PAPI can connect to it.
 
-> Maintenance status was checked in November 2026. The plugin ecosystem moves fast — before relying on this page, confirm the other side is still maintained. How to check, and the blind spots of that check, are at the end of the page.
+> Maintenance status must be checked yourself, using the method at the end of the page. The plugin ecosystem moves fast — before relying on this page, confirm the other side is still maintained. How to check, and the blind spots of that check, are at the end of the page; this page makes no claim about how current any plugin's status is.
 
 ## Tab lists / scoreboards
 
-Recommended: [TAB](https://github.com/NEZNAMY/TAB). Open source, actively maintained, supports 1.21.
+Recommended: [TAB](https://github.com/NEZNAMY/TAB). Open source, supports 1.21; check that it is still maintained (see the end of the page) before adopting it.
 
 ### How to connect
 
@@ -51,7 +51,7 @@ The plugin's cache keeps database pressure off; raising the interval saves parse
 
 ## Leaderboards
 
-Recommended: [AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards). Open source, actively maintained, and does exactly one thing: build leaderboards from PAPI numbers.
+Recommended: [AJLeaderboards](https://github.com/ajgeiss0702/ajLeaderboards). Open source, and it does exactly one thing: build leaderboards from PAPI numbers. Check that it is still maintained (see the end of the page) before adopting it.
 
 ### Why use it instead of building your own
 
@@ -198,8 +198,8 @@ The current design gives coins for answers, check-ins, challenges, and season se
 
 | Plugin | Notes | Status |
 |---|---|---|
-| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC shop selling items | Active |
-| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | Player-run shops, more social | Active |
+| [EconomyShopGUI](https://www.spigotmc.org/resources/economyshopgui.69927/) | NPC shop selling items | maintenance status: verify yourself using the method at the end of this page |
+| [QuickShop-Hikari](https://modrinth.com/plugin/quickshop-hikari) | Player-run shops, more social | maintenance status: verify yourself using the method at the end of this page |
 
 ## Multiple servers / proxies
 
@@ -213,7 +213,7 @@ These look appealing but do not work in practice:
 
 | Plugin | Why not |
 |---|---|
-| go-cqhttp | Its last release was 2023-10-09 — three years stale. The repo still gets occasional commits, but the community reports it can no longer log in due to Tencent's mandatory login signature checks |
+| go-cqhttp | Its last release was 2023-10-09 — three years stale (verified on the Releases page). The repo still gets occasional commits, but the community reports (not tested in this check) that it can no longer log in due to Tencent's mandatory login signature checks |
 | NapCat / Lagrange | They work, but both are third-party protocol implementations against Tencent's ToS, with ban risk. For a QQ bot, use the official route (below) |
 
 ### About QQ bots

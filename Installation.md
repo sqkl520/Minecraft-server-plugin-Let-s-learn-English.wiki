@@ -25,7 +25,7 @@
 | JAR | 支持的服务端 | 需要的 Java |
 |---|---|---|
 | `Let's Learn English!-<版本>.jar` | MC 1.21.4 – 1.21.11 | Java 21+ |
-| `Let's Learn English!-<版本>-mc26.jar` | MC 26.1+（含 26.2 / 26.3…） | Java 25+ |
+| `Let's Learn English!-<版本>-mc26.jar` | MC 26.1+（26.3 已构建核对，未在真机服务端实测；26.1 / 26.2 属同一代 API，同样未实测） | Java 25+ |
 
 ### 为什么要分两个
 

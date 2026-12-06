@@ -10,7 +10,7 @@
 
 ## 玩家命令 `/le`
 
-别名：`/learnenglish`、`/learn`、`/english`
+命令 `/learnenglish`，别名 `/le`、`/learn`、`/english`
 
 ### 学习
 
@@ -38,10 +38,10 @@
 | 命令 | 说明 |
 |---|---|
 | `/le dialogue` | 打开场景选择 |
-| `/le dialogue <场景名>` | 直接开始该场景对话（再执行一次退出） |
+| `/le dialogue <场景名>` | 直接开始该场景对话（再执行一次退出）；多余参数被忽略 |
 | `/le history` | 查看对话历史与 AI 点评 |
-| `/le save_scenario <名称>` | 把当前对话导出成分享码 |
-| `/le load_scenario <编码>` | 导入别人分享的场景码（需 `scenario.import`） |
+| `/le save_scenario <名称>` | 把当前对话导出成分享码；多余参数被忽略 |
+| `/le load_scenario <编码>` | 导入别人分享的场景码（需 `scenario.import`）；多余参数被忽略 |
 
 内置场景：
 
@@ -59,12 +59,12 @@
 | 命令 | 说明 |
 |---|---|
 | `/le progress` 或 `/le profile` | 查看自己的主页 |
-| `/le profile <玩家名>` | 查看他人主页（仅能查在线玩家；对方隐身则被拒）。离线玩家请用 `/le stats <玩家名>`（走 `player_data` 名册） |
+| `/le profile <玩家名>` | 查看他人主页（仅能查在线玩家；对方隐身则被拒；多余参数被忽略）。离线玩家请用 `/le stats <玩家名>`（走 `player_data` 名册） |
 | `/le stats` | 同上，打开个人主页 GUI |
 | `/le stats <玩家名>` | 纯文本战绩（控制台也可执行，见下） |
 | `/le leaderboard` | 排行榜 |
 | `/le challenge` | 今日挑战进度 |
-| `/le square [模式]` | 英语广场（`feed` / `weekly` / `monthly` / `alltime` / `all`） |
+| `/le square [模式]` | 英语广场（`feed` / `weekly` / `monthly` / `alltime` / `all`；非法值与多余参数都被忽略，落默认页） |
 | `/le duel <玩家名>` | 发起单词对决 |
 | `/le duel accept` | 接受对决邀请 |
 | `/le duel quit` | 退出对局 |
@@ -72,7 +72,7 @@
 | `/le duel cancel <玩家名>` | 强制解散对局（需 `admin`，不判胜负） |
 | `/le checkin` | 每日签到 |
 | `/le season` | 查看当前赛季与排名 |
-| `/le class` | 查看我的班级与班级榜（需开启 `class-system.enabled` 与 `season.enabled`） |
+| `/le class` | 查看我的班级与班级榜（需开启 `class-system.enabled` 与 `season.enabled`，且当前赛季已开启——`season.anchor-date` 不晚于今天，否则赛季整体休眠） |
 | `/le guide` | 新手引导进度 |
 | `/le help` | 帮助 |
 
@@ -108,7 +108,7 @@ Steve 已关闭成绩公开，无法查看其战绩。
 
 ## 管理员命令 `/lea`
 
-别名：`/learnadmin`
+命令 `/learnadmin`，别名 `/lea`
 
 | 命令 | 说明 | 权限 |
 |---|---|---|
@@ -123,7 +123,7 @@ Steve 已关闭成绩公开，无法查看其战绩。
 | `/lea duel cancel <玩家名>` | 强制解散对局（不判胜负） | `admin` |
 | `/lea report <玩家\|all> [周期]` | 生成家长/老师报告（TXT） | `report` 或 `admin` |
 | `/lea class create\|delete\|add\|remove\|list` | 班级管理 | `admin` |
-| `/lea ignore-update` | 忽略本次启动的更新提醒 | `admin` |
+| `/lea ignore-update` | 忽略本次启动的更新提醒（仅玩家可执行，控制台执行会回 `admin.player-only`） | `admin` |
 | `/lea help` | 管理命令帮助 | `admin` |
 
 ### 重置玩家数据

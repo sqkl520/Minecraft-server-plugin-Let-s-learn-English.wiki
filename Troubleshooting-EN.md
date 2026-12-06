@@ -67,7 +67,7 @@ With `word-system.enabled: false`, every entry point is refused with `module.dis
 
 | Cap | Default | When reached |
 |---|---|---|
-| `word-system.daily-limit` | 50 | Answers still work, but no more coins |
+| `word-system.daily-limit` | 50 | Once past `daily-limit`, no more coins are paid (with the default 50, answer #50 still pays — from #51 on it does not); answering itself is unaffected |
 | `money.daily-cap` | 500 | Same — coins stop, learning unaffected |
 
 ### Check chat-filter plugins
@@ -162,7 +162,7 @@ The plugin itself uses only 15–30 MB; OOM is usually not caused by it. To rule
 
 1. Raise `general.auto-save-interval` from 5 minutes to 10–15
 2. Disable automatic backups: `general.backup.enabled: false`
-3. PlaceholderAPI results are cached for 30 seconds — no adjustment needed
+3. This plugin's `%lle_*%` results are cached for 30 seconds (implemented by `LLEPapiExpansion` itself — not a PlaceholderAPI framework feature) — no adjustment needed
 
 > `database.mysql.pool-size` is a dead key — the plugin uses a single connection with no pool, so changing it does nothing.
 
