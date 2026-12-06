@@ -16,9 +16,14 @@ cp -r plugins/LetsLearnEnglish/ ~/lle_backup_$(date +%Y%m%d)/
 ### 步骤 2：换 JAR
 
 ```bash
-rm "plugins/Let's Learn English!"-*.jar
-cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
+# 1. 删旧包：两种命名都可能残留，一起清掉
+rm -f plugins/Let.s.Learn.English.-*.jar "plugins/Let's Learn English!"-*.jar
+
+# 2. 放入新包
+cp ~/downloads/Let.s.Learn.English.-1.0.7.jar plugins/
 ```
+
+从 GitHub Releases 下载到的文件名是**点号形式**（`Let.s.Learn.English.-1.0.7.jar`，空格和 `!` 被替换成 `.`；`-mc26` 包同理是 `Let.s.Learn.English.-1.0.7-mc26.jar`），本地 `mvn` 构建的产物才是 `Let's Learn English!-1.0.7.jar`。JAR 文件名不影响插件加载（插件名取自 `plugin.yml`），两种名字都能用，但 `plugins/` 下只能留一份——新旧包并存时服务端只会加载其中一个，症状是「换了 JAR 但 `/lea info` 的版本号没变」。
 
 ### 步骤 3：重启
 
@@ -89,7 +94,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.bak'"
 
 ### 插件自动备份是安全的
 
-插件生成的备份走 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。校验失败会自动删除该备份并告警——所以备份目录里不会有坏文件。
+插件生成的备份走 `VACUUM INTO`（WAL 安全，产出的是自洽快照），之后跑 `PRAGMA quick_check` 校验。只有校验**明确报告损坏**（校验跑完但结果不是 `ok`，或连接时报错信息里带 `malformed` / `not a database` / `corrupt`）时才删除该备份并告警。校验本身跑不起来（`SQLITE_BUSY`、磁盘 IO 错误等）时无法判定对错，插件只记 SEVERE 并**保留**文件——所以备份目录里可能留下未经确认的文件，恢复前最好自己再跑一次 `PRAGMA quick_check`。
 
 ## SQLite 整理（VACUUM）
 

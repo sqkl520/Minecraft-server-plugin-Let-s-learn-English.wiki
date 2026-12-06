@@ -16,9 +16,14 @@ You can also run `/lea export` in-game to dump online player data to CSV.
 ### Step 2: Swap the JAR
 
 ```bash
-rm "plugins/Let's Learn English!"-*.jar
-cp ~/downloads/"Let's Learn English!"-1.0.7.jar plugins/
+# 1. delete the old jar: clear both naming styles
+rm -f plugins/Let.s.Learn.English.-*.jar "plugins/Let's Learn English!"-*.jar
+
+# 2. drop in the new one
+cp ~/downloads/Let.s.Learn.English.-1.0.7.jar plugins/
 ```
+
+The file you get from GitHub Releases uses **dots** (`Let.s.Learn.English.-1.0.7.jar` — spaces and the `!` are replaced by `.`; the `-mc26` build follows the same pattern as `Let.s.Learn.English.-1.0.7-mc26.jar`), whereas a local `mvn` build produces `Let's Learn English!-1.0.7.jar`. The JAR's filename does not affect loading (the plugin name comes from `plugin.yml`), so either works — but only one copy may sit in `plugins/`. With an old and a new jar side by side the server loads just one of them, and the symptom is "I swapped the JAR but the version in `/lea info` didn't change".
 
 ### Step 3: Restart
 
@@ -89,7 +94,7 @@ sqlite3 playerdata.db ".backup 'playerdata.db.bak'"
 
 ### The plugin's automatic backups are safe
 
-Backups produced by the plugin use `VACUUM INTO` (WAL-safe, producing a self-consistent snapshot), followed by `PRAGMA quick_check`. Only a check that explicitly reports corruption deletes the file; an inconclusive check keeps it — see the "Corrupted database file" section of [Troubleshooting](Troubleshooting-EN).
+Backups produced by the plugin use `VACUUM INTO` (WAL-safe, producing a self-consistent snapshot), followed by `PRAGMA quick_check`. The file is deleted only when the check **explicitly reports corruption** — either `quick_check` ran and its result wasn't `ok`, or the connection failed with a message containing `malformed` / `not a database` / `corrupt`. When the check itself cannot run (`SQLITE_BUSY`, disk I/O error, etc.) no verdict is possible: the plugin logs SEVERE and **keeps** the file. So the backup directory may hold unconfirmed files — run `PRAGMA quick_check` yourself before restoring. See the "Corrupted database file" section of [Troubleshooting](Troubleshooting-EN).
 
 ## SQLite maintenance (VACUUM)
 

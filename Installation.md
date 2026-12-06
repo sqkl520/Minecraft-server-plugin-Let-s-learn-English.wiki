@@ -67,23 +67,37 @@ Paper 的 API 是编译期绑定的。用 1.21.4 的 API 编出来的代码能�
 
 ### 3.3 首次启动生成的文件
 
+首次启动会建好主配置、文案、词库、AI 场景和数据库。标「按需创建」的项要等对应功能第一次用到时才出现，装好重启后立刻去看目录会少这几个：
+
 ```text
 plugins/LetsLearnEnglish/
 ├── config.yml              # 主配置
-├── achievements-config.yml # 成就开关与时间窗
+├── achievements-config.yml # 成就开关与时间窗（按需创建）
 ├── ai_scenarios.yml        # AI 场景（自动释放）
 ├── ai_config.yml           # AI 密钥（需手动创建，不建则 AI 不可用）
-├── player_lang.yml         # 玩家语言偏好
+├── player_lang.yml         # 玩家语言偏好（按需创建）
 ├── words-version.txt       # 词库版本闸门
 ├── messages/zh.yml         # 中文文案
 ├── messages/en.yml         # 英文文案
 ├── words/*.yml             # 词库（三档 1357 词）
-├── backups/                # 自动备份
-├── exports/                # CSV 与报告导出
-├── audio/                  # TTS 缓存
-├── player_scenarios/       # 玩家自定义场景
+├── backups/                # 自动备份（按需创建）
+├── exports/                # CSV 与报告导出（按需创建）
+├── audio/                  # TTS 缓存（启动即建）
+├── player_scenarios/       # 玩家自定义场景（按需创建）
 └── playerdata.db           # SQLite 数据库（启动即建表，不等玩家答题）
 ```
+
+「按需创建」各项的生成时机：
+
+| 路径 | 什么时候出现 |
+|---|---|
+| `achievements-config.yml` | 首次判定成就，或首次打开成就墙 |
+| `player_lang.yml` | 玩家第一次改语言，或第一次停服时写盘 |
+| `backups/` | 备份任务第一次运行（默认间隔 1440 分钟） |
+| `exports/` | 第一次 `/lea export`、生成报告或导出诊断时 |
+| `player_scenarios/` | 玩家第一次导入个人场景时 |
+
+`words/` 与 `audio/` 不用等，启动阶段就建好。
 
 ### 3.4 文件权限（Linux）
 

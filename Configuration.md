@@ -114,13 +114,13 @@ word-system:
   review:
     enabled: true
     intervals: [1, 6, 24, 72, 168]    # 小时：1h/6h/1d/3d/7d
-    mastery-threshold: 0.85            # 掌握度达到 85% 后移出复习
-    mastered-review-interval-days: 30  # 已掌握的词每 30 天复习一次
+    mastery-threshold: 0.85            # 达此值标记为「已掌握」：只移出新词池，不影响复习队列
+    mastered-review-interval-days: 30  # 走完全部间隔档后的低频复习周期，与掌握度无关
 ```
 
 `intervals` 和 `mastered-review-interval-days` 改完必须重启（构造时固化）。
 
-含义：答对一个词后，1 小时后该复习；再过 6 小时；再过 24 小时……答错则回到第一档。
+`mastery-threshold` 的含义：掌握度达到此值的词被标记为「已掌握」，**不再被抽进新学习会话的词池**，同时是 `PlayerWordLearnedEvent` 的跨阈判据。它**不影响复习队列**——复习到期完全由 `intervals` 档位 + `reviewCount` 推导：答对一个词后，1 小时后该复习；再过 6 小时；再过 24 小时……答错回到第一档；走完全部档位后进入 `mastered-review-interval-days` 低频池（这是 `reviewCount` 走到头的结果，与掌握度无关）。
 
 ## AI 对话
 
@@ -135,8 +135,10 @@ ai-chat:
 API 密钥在单独的 `ai_config.yml`（不进版本控制，插件不会自动生成，要自己建）：
 
 ```yaml
-api-key: "sk-your-key-here"
+api-key: "YOUR_API_KEY_HERE"    # 换成真实的 sk- 开头密钥
 ```
+
+只有**空值、缺失、或字面量 `YOUR_API_KEY_HERE`** 会被识别为「未填写」：此时插件打 WARNING 并禁用 AI。像 `sk-your-key-here` 这类形似占位符的字符串会被当成**真 Key** 发出去，直到 DeepSeek 返回 401 才进入鉴权熔断——所以请务必换成真密钥，不要保留示例串。
 
 ### 不用 AI 就关掉
 

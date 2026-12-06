@@ -114,13 +114,13 @@ word-system:
   review:
     enabled: true
     intervals: [1, 6, 24, 72, 168]    # hours: 1h / 6h / 1d / 3d / 7d
-    mastery-threshold: 0.85            # leave the review pool at 85% mastery
-    mastered-review-interval-days: 30  # mastered words reviewed every 30 days
+    mastery-threshold: 0.85            # marks "mastered" at 85%: excludes from new words only, not review
+    mastered-review-interval-days: 30  # low-frequency cycle after every interval step is spent — unrelated to mastery
 ```
 
 `intervals` and `mastered-review-interval-days` both require a restart (frozen at construction).
 
-Meaning: after a correct answer, review in 1 hour; then 6 hours; then 24 hours… A wrong answer resets to the first interval.
+What `mastery-threshold` means: a word whose mastery reaches this value is marked "mastered" and **is no longer drawn into new learning sessions' word pool**; the same threshold is what `PlayerWordLearnedEvent` uses to detect a crossing. It does **not** affect the review queue — due dates are derived entirely from the `intervals` steps plus `reviewCount`: after a correct answer, review in 1 hour; then 6 hours; then 24 hours… A wrong answer resets to the first interval; once every interval has been completed the word enters the `mastered-review-interval-days` low-frequency pool (that is `reviewCount` running out, and has nothing to do with mastery).
 
 ## AI conversation
 
@@ -135,8 +135,10 @@ ai-chat:
 The API key lives in a separate `ai_config.yml` (not in version control; the plugin does not generate it, you must create it yourself):
 
 ```yaml
-api-key: "sk-your-key-here"
+api-key: "YOUR_API_KEY_HERE"    # replace with the real sk-... key
 ```
+
+Only an **empty value, a missing key, or the literal `YOUR_API_KEY_HERE`** is treated as "not configured": the plugin logs a WARNING and disables AI. A placeholder-looking string such as `sk-your-key-here` is taken as a **real key** and sent to DeepSeek, and only a 401 response then opens the auth circuit breaker — so always replace the sample with a real key, never leave it as-is.
 
 ### Turn it off if you don't want AI
 

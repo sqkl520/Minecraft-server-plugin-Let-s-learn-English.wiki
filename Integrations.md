@@ -18,17 +18,21 @@ TAB 支持 PAPI，直接在 tablist、header/footer、侧边栏里写 `%lle_*%` 
 # TAB 的 config.yml
 header-footer:
   enabled: true
-  header:
-    - "&6我的英语学习"
-  footer:
-    - "&7分数: &e%lle_score%"
-    - "&7名次: &e%lle_rank%"
-    - "&7连击: &e%lle_longest_streak%"
+  designs:
+    default:
+      header:
+        - "&6我的英语学习"
+      footer:
+        - "&7分数: &e%lle_score%"
+        - "&7名次: &e%lle_rank%"
+        - "&7连击: &e%lle_longest_streak%"
 ```
+
+`header` / `footer` 必须放在某个设计下面（例如 `designs.default.header`）。TAB 现行版本的 `header-footer` 段只认 `enabled` 和 `designs` 两个键，照旧版写成扁平的 `header:` / `footer:` 会被当成未知键告警，`designs` 为空，header/footer 不显示。扁平格式的自动迁移由 `config-version` 驱动，逐版补齐到最新。只要手里是从当前版本导出的配置就不会触发迁移；从很旧的版本升上来的配置才会走一遍转换——那正是它的用途，不是错误。
 
 ### 必须调刷新间隔
 
-TAB 默认 `default-refresh-interval: 500`（毫秒），每秒解析 2 次。一块挂 20 人的 Tab 榜 = 每秒 40 次 PAPI 解析，全在主线程。学习数据本来变化就慢，500ms 刷新白烧 CPU，一定要按占位符单独调高：
+TAB 默认 `default-refresh-interval: 500`（毫秒），每秒解析 2 次。一块挂 20 人的 Tab 榜 = 每秒 40 次 PAPI 解析，这些解析跑在 TAB 自己的占位符刷新线程（`TAB Placeholder Refreshing Thread`）上，不占服务器主线程，但会占用 TAB 的刷新线程和 CPU。学习数据本来变化就慢，500ms 刷新白烧 CPU，一定要按占位符单独调高：
 
 ```yaml
 placeholder-refresh-intervals:
@@ -39,7 +43,7 @@ placeholder-refresh-intervals:
   "%lle_accuracy%": 5000
 ```
 
-本插件的缓存能挡住数据库压力，调高间隔省的是主线程的解析开销。
+本插件的缓存能挡住数据库压力，调高间隔省的是 TAB 刷新线程的解析开销和 CPU。
 
 ### 首次加载会空一下
 
@@ -55,7 +59,7 @@ placeholder-refresh-intervals:
 
 > "Can be used to make leaderboards from basically any plugin, it just needs to have a PAPI placeholder that returns a number."
 
-它会自己扫全服玩家、定期抓我们的占位符建榜，我们不用自己实现 top-N 占位符——重复造轮子，做出来还不如它好用。
+它靠「玩家上线时逐个加入」来建榜，装好之后不会自动覆盖全服存量玩家：装的时候在线、以及之后上过线的玩家会进榜（在线玩家由它的定时刷新逐个更新），装之前就已经离线且不再上线的玩家不会自己出现，要用 `/ajlb updatealloffline <board> start` 手动补录（进度用 `/ajlb updatealloffline <board> progress` 查）。它的配置里也有 `offline-update-boards`（默认空，等于关闭）可以定期扫离线玩家，但同样要你显式填榜名。我们不用自己实现 top-N 占位符——重复造轮子，做出来还不如它好用。
 
 ### 怎么接
 
@@ -66,7 +70,11 @@ placeholder-refresh-intervals:
    /ajlb add %lle_words%
    /ajlb add %lle_accuracy_raw%
    ```
-3. 用它的占位符显示：
+3. 补录存量离线玩家（不补的话，装之前就已经离线、之后也不再上线的人不会有名次）：
+```text
+   /ajlb updatealloffline <board> start
+   ```
+4. 用它的占位符显示：
 ```text
    %ajlb_lb_<board>_1_alltime_name%     → 第 1 名是谁
    %ajlb_lb_<board>_1_alltime_value%    → 第 1 名多少分
@@ -133,7 +141,7 @@ AuraSkillsApi.get().getUser(uuid).addSkillXp(Skills.FARMING, 100);
 ### 纯配置方案
 
 ```yaml
-# ConditionalEvents：每答对 100 题给一次技能经验
+# ConditionalEvents：累计答对 ≥ 100 题后，每个检查周期发一次技能经验
 Events:
   skill_xp:
     type: repetitive
@@ -142,8 +150,10 @@ Events:
       - '%lle_correct% >= 100'
     actions:
       default:
-        - 'console_command: auraskills xp add %player% farming 50'
+        - 'console_command: skills xp add %player% farming 50'
 ```
+
+命令要写 `skills`，不是 `auraskills`：AuraSkills 的技能命令主名是 `/skills`，默认别名 `/sk`、`/skill`（都在它自己的 `config.yml` 的 `commands.skills.aliases` 里，可改），`xp add` 挂在它下面。另外 `repetitive` 是「条件一直成立就每个周期都执行」，不是「每满 100 题只给一次」——要每人只给一次加 `one_time: true`，要限频加 `cooldown: <秒>`。
 
 ## 权限 / 称号
 
@@ -159,13 +169,18 @@ Events:
   promote_learner:
     type: repetitive
     repetitive_time: 2400
+    # 已有该节点的人直接跳过整个事件
+    ignore_with_permission: lle.rank.learner_lv2
     conditions:
       - '%lle_achievements_raw% >= 10'
-      - '!hasPermission: learner_lv2'
     actions:
       default:
-        - 'console_command: lp user %player% parent add learner_lv2'
+        - 'console_command: lp user %player% permission set lle.rank.learner_lv2 true'
 ```
+
+`ignore_with_permission` 走的是 Bukkit 的 `player.hasPermission(...)`，**只认权限节点，不认 LuckPerms 的组名**。所以上面用的是 `lle.rank.learner_lv2` 这种节点名，授予动作也必须是 `permission set`；写成 `lp user ... parent add learner_lv2` 授予的是组，`hasPermission("learner_lv2")` 对它恒返回 false，整行去重失效，事件会每个周期重复触发。
+
+ConditionalEvents 支持的条件只有文本/数值比较（`==`、`!=`、`contains`、`startsWith`、`>=` 之类），没有 `!hasPermission:` 这种权限条件，照抄那一行只会让整条条件恒不成立、事件永不触发。想按组而不是按节点去重，只能改用组占位符（例如 LuckPerms 的 `%luckperms_primary_group_name%`）做文本比较。
 
 ### 为什么值得做
 

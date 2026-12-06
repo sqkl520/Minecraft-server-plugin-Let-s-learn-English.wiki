@@ -98,8 +98,9 @@ What that means in practice:
 | Data | Behaviour |
 |---|---|
 | Leaderboard caches | Each refreshes on its own 5-minute cycle; two backends may show different rankings, off by up to 5 minutes |
-| `%lle_rank%` / `%lle_coins_earned%` | Independent 30-second TTLs, not synchronised across servers |
-| Player data | Cleared locally when a player leaves, reloaded from the database on arrival, so **switching servers does not read stale data** |
+| `%lle_rank%` | 30-second TTL, stale-while-revalidate (the old rank is returned while a refresh runs in the background), not synchronised across servers |
+| `%lle_coins_earned%` | Not cached for 30 seconds — it has its own 60-second cache and deliberately bypasses the outer 30-second layer; when expired or failed it returns an empty string. Not synchronised across servers |
+| Player data | Cleared locally when a player leaves and reloaded from the database on arrival, so **the read is the latest row in the database**; the **write-back is not** — quitting runs a full save that UPSERTs the values this server holds in memory (the five value columns besides `uuid` / `word` — `last_review_time`, `mastery`, `correct_count` and the rest) over what another backend just wrote. On a multi-server network every one of those columns has a cross-server write-back conflict, `last_review_time` and `mastery` most visibly. |
 
 **Do not assume two backends show identical leaderboards in real time.** If a display requires strict consistency, show leaderboards on one backend only, or accept up to 5 minutes of lag.
 
@@ -109,9 +110,9 @@ What that means in practice:
 
 `/lea broadcast` has several constraints:
 
-1. **At least one online player is required as a messenger.** Bukkit plugin messages must travel over a player connection, so an empty server cannot send. The command then reports "Proxy messaging is not available. This server must be running behind Velocity or BungeeCord." rather than pretending to succeed.
+1. **At least one online player is required as a messenger.** Bukkit plugin messages must travel over a player connection, so an empty server cannot send. The command then reports "Broadcast NOT sent~ no online player available as a proxy messenger, or the proxy channel is not ready. The message was not queued" rather than pretending to succeed. "Proxy messaging is not available. This server must be running behind Velocity or BungeeCord." is a different message, and it only appears when the channel failed to register (a `register()` exception) or the proxy module was never assembled.
 2. **Payload limit is 30000 bytes**, measured in `writeUTF` terms. Longer messages are truncated with a WARNING in the log.
-3. **Nothing sends when the channel is not registered.** On a standalone server there is no proxy, registration is skipped silently, and broadcast reports the same error.
+3. **Channel registration is unrelated to whether a proxy exists.** `register()` checks neither for a proxy nor for online players. It always registers both directions with Bukkit and, on success, logs `Proxy messaging channel registered` — so a standalone server logs that line too. `registered` stays false only if the registration call throws. In that case broadcast reports "Proxy messaging is not available", not "Broadcast NOT sent".
 
 ---
 
@@ -119,8 +120,9 @@ What that means in practice:
 
 | Symptom | Check |
 |---|---|
-| No `Proxy messaging channel registered` in the log | The server is not behind a proxy, or the proxy is not forwarding the `BungeeCord` channel |
-| Broadcast reports `proxy-unavailable` | No players online to act as messenger, or the channel is not registered |
+| No `Proxy messaging channel registered` in the log | Channel registration threw (a `Failed to register proxy messaging channel` line appears alongside it). This **cannot** tell you whether a proxy is attached — a standalone server registers successfully and logs the line too |
+| Broadcast reports `proxy-unavailable` | The channel did not register, or the proxy module was never assembled. Look for the `Failed to register` WARNING. An empty server does not produce this message — see the next row |
+| Broadcast reports `broadcast-failed` (not sent) | No online player to act as messenger; the message was not queued. The channel itself is fine |
 | Achievement announcements repeat across servers | `proxy.server-name` is missing or wrong, so loop suppression fails |
 | Season rewards do not pay out on one backend | Check that backend's clock and `season.anchor-date` |
 | Someone forged an announcement | Check that `proxy.inbound-secret` is set and identical on every backend |

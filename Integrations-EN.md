@@ -18,17 +18,21 @@ TAB supports PAPI — just write `%lle_*%` in the tablist, header/footer, or sid
 # TAB's config.yml
 header-footer:
   enabled: true
-  header:
-    - "&6My English Learning"
-  footer:
-    - "&7Score: &e%lle_score%"
-    - "&7Rank: &e%lle_rank%"
-    - "&7Combo: &e%lle_longest_streak%"
+  designs:
+    default:
+      header:
+        - "&6My English Learning"
+      footer:
+        - "&7Score: &e%lle_score%"
+        - "&7Rank: &e%lle_rank%"
+        - "&7Combo: &e%lle_longest_streak%"
 ```
+
+`header` / `footer` must live under `designs.<design-name>`. The current `header-footer` section only accepts `enabled` and `designs`; the old flat `header:` / `footer:` form is reported as an unknown key, `designs` stays empty, and nothing is displayed. The flat-to-designs migration is driven by `config-version`, which is upgraded one step at a time to the latest. A config exported from the current version never triggers it; only a config coming from a much older version walks through the conversion — that is what it is for, not an error.
 
 ### You must raise the refresh interval
 
-TAB defaults to `default-refresh-interval: 500` (milliseconds) — twice per second. A 20-player tab list means 40 PAPI parses per second, all on the main thread. Learning data changes slowly, so 500 ms refreshes burn CPU for nothing. Always raise it per placeholder:
+TAB defaults to `default-refresh-interval: 500` (milliseconds) — twice per second. A 20-player tab list means 40 PAPI parses per second. Those parses run on TAB's own placeholder refreshing thread (`TAB Placeholder Refreshing Thread`), not on the server main thread, but they still consume that thread and CPU. Learning data changes slowly, so 500 ms refreshes burn CPU for nothing. Always raise it per placeholder:
 
 ```yaml
 placeholder-refresh-intervals:
@@ -39,7 +43,7 @@ placeholder-refresh-intervals:
   "%lle_accuracy%": 5000
 ```
 
-The plugin's cache keeps database pressure off; raising the interval saves main-thread parse overhead.
+The plugin's cache keeps database pressure off; raising the interval saves parse overhead and CPU on TAB's refreshing thread.
 
 ### First load will be briefly blank
 
@@ -55,7 +59,7 @@ Its README says:
 
 > "Can be used to make leaderboards from basically any plugin, it just needs to have a PAPI placeholder that returns a number."
 
-It scans all players itself and periodically pulls our placeholders to build boards. We do not need to implement top-N placeholders ourselves — that would be reinventing a wheel, and a worse one.
+It builds boards by adding players as they log in, so an existing server is not covered automatically: players who are online when you set it up, and anyone who logs in afterwards, get on the board (online players are refreshed on its timer), but players who were already offline and never log in again will not appear on their own — backfill them with `/ajlb updatealloffline <board> start` (check progress with `/ajlb updatealloffline <board> progress`). Its config also has `offline-update-boards` (empty by default, which disables the feature) for periodically scanning offline players, but you still have to list the boards yourself. We do not need to implement top-N placeholders ourselves — that would be reinventing a wheel, and a worse one.
 
 ### How to connect
 
@@ -66,7 +70,11 @@ It scans all players itself and periodically pulls our placeholders to build boa
    /ajlb add %lle_words%
    /ajlb add %lle_accuracy_raw%
    ```
-3. Display with its placeholders:
+3. Backfill existing offline players (without this, anyone who was already offline before setup and never logs in again gets no position):
+```text
+   /ajlb updatealloffline <board> start
+   ```
+4. Display with its placeholders:
 ```text
    %ajlb_lb_<board>_1_alltime_name%     → who is #1
    %ajlb_lb_<board>_1_alltime_value%    → #1's score
@@ -133,15 +141,19 @@ This requires writing code — it cannot be done through configuration alone. If
 ### Config-only approach
 
 ```yaml
-# ConditionalEvents: award skill XP every 100 correct answers
-skill_xp:
-  type: repetitive
-  repetitive_time: 1200
-  conditions:
-    - '%lle_correct% >= 100'
-  actions:
-    - 'console_command: auraskills xp add %player% farming 50'
+# ConditionalEvents: once total correct answers reach 100, award skill XP on every check
+Events:
+  skill_xp:
+    type: repetitive
+    repetitive_time: 1200
+    conditions:
+      - '%lle_correct% >= 100'
+    actions:
+      default:
+        - 'console_command: skills xp add %player% farming 50'
 ```
+
+The command is `skills`, not `auraskills`: AuraSkills' skill command is `/skills` with `/sk` and `/skill` as default aliases (set in its own `config.yml` under `commands.skills.aliases` and freely changeable), and `xp add` hangs off it. Also note that `repetitive` fires every cycle while the condition holds — it does not mean "once per 100 answers". Add `one_time: true` for once per player, or `cooldown: <seconds>` to rate-limit.
 
 ## Permissions / titles
 
@@ -153,15 +165,22 @@ Achievements → permission groups, creating a "learning rank":
 
 ```yaml
 # Driven by ConditionalEvents
-promote_learner:
-  type: repetitive
-  repetitive_time: 2400
-  conditions:
-    - '%lle_achievements_raw% >= 10'
-    - '!hasPermission: learner_lv2'
-  actions:
-    - 'console_command: lp user %player% parent add learner_lv2'
+Events:
+  promote_learner:
+    type: repetitive
+    repetitive_time: 2400
+    # anyone who already holds this node skips the whole event
+    ignore_with_permission: lle.rank.learner_lv2
+    conditions:
+      - '%lle_achievements_raw% >= 10'
+    actions:
+      default:
+        - 'console_command: lp user %player% permission set lle.rank.learner_lv2 true'
 ```
+
+`ignore_with_permission` goes through Bukkit's `player.hasPermission(...)`, so it understands **permission nodes only, never LuckPerms group names**. That is why the example uses a node like `lle.rank.learner_lv2` and grants it with `permission set`; `lp user ... parent add learner_lv2` grants a group, and `hasPermission("learner_lv2")` is permanently false for it, so the dedupe silently stops working and the event fires again every cycle.
+
+ConditionalEvents supports only text/number comparisons (`==`, `!=`, `contains`, `startsWith`, `>=` and so on) — there is no `!hasPermission:` condition, and copying that line makes the whole condition line permanently false so the event never fires. To dedupe by group rather than by node you have to compare a group placeholder as text (for example LuckPerms' `%luckperms_primary_group_name%`).
 
 ### Why it is worth doing
 

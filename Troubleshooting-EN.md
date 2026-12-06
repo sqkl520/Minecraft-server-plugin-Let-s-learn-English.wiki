@@ -52,7 +52,7 @@ grep -i "letslearnenglish" logs/latest.log | tail -50
 |---|---|
 | Server isn't Paper 1.21.4+ | Upgrade the server |
 | Another GUI plugin conflicts (DeluxeMenus, etc.) | Disable temporarily to isolate |
-| The player is mid-quiz | Finish or stop the current session before returning to the menu |
+| The player is mid-quiz | The main menu still opens (`/le` and `/le menu` have no session guard); only the "back" button inside the quiz GUI is refused (`word-learning-gui.cannot-return`). Note that opening the main menu replaces the quiz GUI, which is itself a close — if the current word isn't already being answered, the chat answer prompt appears and its countdown starts. To leave cleanly, use the stop button or finish the current word first |
 | An anticheat / item-protection plugin blocks it | Check whether such a plugin intercepts GUI interaction |
 
 ## 3. Quiz misbehaves

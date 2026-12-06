@@ -33,11 +33,13 @@ With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) i
 
 | Placeholder | Returns | Example |
 |---|---|---|
-| `%lle_streak%` | Current daily check-in streak | `12` |
+| `%lle_streak%` | Streak recorded at the last check-in (not reset after a break until the next check-in writes 1) | `12` |
 | `%lle_longest_streak%` | Peak answer combo | `25` |
 | `%lle_coins_earned%` | Lifetime coins earned | `3200` |
 
 `streak` is the check-in streak; `longest_streak` is the answer combo streak. They are not the same thing.
+
+`%lle_streak%` has a known lag: it reads `checkin_data.streak_count` directly, does not use the `last_checkin_date` in the same row to decide whether the streak is still valid, and no background task resets it after a break (the reset only happens in the `streakBroken` branch of the next check-in). So a player who stops for 20 days still shows the value from before the break. The parent report side already uses the `ReportRepository.effectiveStreak` rule (a last check-in that is neither today nor yesterday counts as 0); the PAPI side has not been changed yet.
 
 ### Seasons
 
@@ -46,6 +48,10 @@ With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) i
 | `%lle_season%` | Current season number | empty string |
 | `%lle_season_days_left%` | Days remaining | empty string |
 | `%lle_season_rank%` | Season rank | empty string |
+
+`%lle_season_rank%` only covers the top 50 rows of an in-memory snapshot (`SeasonManager.CACHE_LIMIT`): `getRankOf` searches that snapshot only and returns -1 on a miss, which renders as "Unranked" — so anyone actually ranked 51st or lower **shows as unranked even though they are on the board**. The snapshot is refreshed by an async task every `progress-system.leaderboard.update-interval` seconds (default 300). Its first fill does not wait for that task: the season settle sweep run at startup refreshes the cache as it winds down, so the snapshot is populated within seconds of startup. Only when the season is disabled, or that warmup fails, does it stay empty for long.
+
+`%lle_rank%` (overall rank) uses a `COUNT(*)` query and is not subject to the 50-row cap or the snapshot cycle. Both are called "rank", but they do not measure the same thing.
 
 ### Duels and review
 
@@ -83,15 +89,17 @@ An empty string means "not known yet", not "none". On a scoreboard it is simply 
 
 The number of words due for review, as a bare integer (for example `7`). `0` means "checked, and nothing is due right now" — a confirmed result. An empty string means "unknown", which happens in three cases: the player UUID is missing, this session's progress read failed, or the player's review data is not in memory (offline, or never loaded).
 
-The value reads memory only and never queries the database, so refreshing it on a scoreboard causes no tick stalls.
+The value lookup itself reads memory only (two review maps, zero SELECTs), so computing the number does not query the database. But the resolution chain runs a privacy-gate read before it — `loadProfileSettingsForDisplay` — and on a privacy-cache miss that runs a synchronous SELECT of one row from `player_profiles`; an offline target always misses (the key is dropped on quit). So refreshing this on a scoreboard is **not** zero-query: a hologram showing 20 offline players costs at most one query per target per 30 seconds — a non-empty result goes into the outer 30-second cache, so it is not queried every tick; when the refresh interval is under 30 seconds the extra refreshes are served from cache.
 
-**With several sub-servers sharing one MySQL database, this number has no reliable upper bound.** Reviews on another server never flow back into this server's memory, and loading a player only fills in words that are missing rather than overwriting existing ones — so not even a reload refreshes the old timestamps. It converges only when that player rejoins. Until then the number can be too high (words another server just reviewed still count as due here) or too low (words learned elsewhere are not known here yet). On a single server it is accurate immediately.
+**With several sub-servers sharing one MySQL database, this number has no reliable upper bound.** Reviews on another server never flow back into this server's memory, and loading a player only fills in words that are missing rather than overwriting existing ones — so not even a reload refreshes the old timestamps. It converges only when that player rejoins. Until then the number can be too high (words another server just reviewed still count as due here) or too low (words learned elsewhere are not known here yet). Looking at the data source alone, it is accurate immediately on a single server; but the **display layer adds a 30-second outer cache** (any non-empty result is cached), so the number a player sees can be up to 30 seconds stale.
 
 **It is gated by `showResults`**: when someone else views a player who has turned off "show results", they get the privacy placeholder instead of the real count. The number reveals how many words a player has learned and how far along they are, which puts it in the same family as `words`.
 
 ## Privacy rules
 
 Players can turn off two switches in their profile; when off, the placeholders others see are masked. Viewing as yourself through the relational entry is unaffected (the exception for the plain entry is described below).
+
+**Flipping either privacy switch can take up to 30 seconds to take effect.** The outer cache key is `player|params|self-or-other|language` and does **not** include the target's privacy flags, so a value already computed and cached before the flip keeps being served until its TTL expires — in both directions (tightening, on to off, and loosening, off to on). This is not specific to `review_due`: every placeholder cached by the outer layer shares that window.
 
 | Switch | Effect when off |
 |---|---|

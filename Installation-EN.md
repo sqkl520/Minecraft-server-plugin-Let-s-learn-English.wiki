@@ -67,23 +67,37 @@ You should see the version, server compatibility, and database type. If it says 
 
 ### 3.3 Files created on first start
 
+The first start creates the main config, messages, word banks, AI scenarios, and database. Items marked "on demand" only appear the first time the matching feature is used, so looking at the directory right after a restart will show those missing:
+
 ```text
 plugins/LetsLearnEnglish/
 ├── config.yml              # main config
-├── achievements-config.yml # achievement switches and time windows
+├── achievements-config.yml # achievement switches and time windows (on demand)
 ├── ai_scenarios.yml        # AI scenarios (released automatically)
 ├── ai_config.yml           # AI key (create it yourself; AI is unavailable without it)
-├── player_lang.yml         # per-player language preference
+├── player_lang.yml         # per-player language preference (on demand)
 ├── words-version.txt       # word bank version gate
 ├── messages/zh.yml         # Chinese messages
 ├── messages/en.yml         # English messages
 ├── words/*.yml             # word bank (1357 words in three tiers)
-├── backups/                # automatic backups
-├── exports/                # CSV and report exports
-├── audio/                  # TTS cache
-├── player_scenarios/       # player-created scenarios
+├── backups/                # automatic backups (on demand)
+├── exports/                # CSV and report exports (on demand)
+├── audio/                  # TTS cache (created at startup)
+├── player_scenarios/       # player-created scenarios (on demand)
 └── playerdata.db           # SQLite database (tables created at startup, not on first answer)
 ```
+
+When each "on demand" item appears:
+
+| Path | Created when |
+|---|---|
+| `achievements-config.yml` | The first achievement check, or the first time the achievement wall opens |
+| `player_lang.yml` | A player changes language for the first time, or the first clean shutdown |
+| `backups/` | The backup task first runs (default interval 1440 minutes) |
+| `exports/` | The first `/lea export`, the first generated report, or the first diagnose export |
+| `player_scenarios/` | A player imports a personal scenario for the first time |
+
+`words/` and `audio/` need no waiting — they are created during startup.
 
 ### 3.4 File permissions (Linux)
 

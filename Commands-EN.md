@@ -59,7 +59,7 @@ Built-in scenarios:
 | Command | Description |
 |---|---|
 | `/le progress` or `/le profile` | View your own profile |
-| `/le profile <player>` | View someone else's profile (refused if they are hidden) |
+| `/le profile <player>` | View someone else's profile (online players only; refused if they are hidden). For offline players use `/le stats <player>` (which resolves through the `player_data` directory) |
 | `/le stats` | Same as above — opens the profile GUI |
 | `/le stats <player>` | Plain-text stats (works from console — see below) |
 | `/le leaderboard` | Leaderboards |
@@ -144,6 +144,8 @@ Alias: `/learnadmin`
 
 Reports land in `plugins/LetsLearnEnglish/exports/reports/`.
 
+Reports **do not** respect the player privacy switches by default: `report.respect-privacy` ships as `false`, so a teacher/parent rep holding `letslearnenglish.report` can read a hidden player's full learning data and wrong words (guardianship channel — the permission itself is the consent boundary). Set it to `true` to honour `showInSquare`; single reports for hidden players are then refused and batch reports skip them.
+
 ## Permission nodes
 
 | Node | Covers | Default |
@@ -179,9 +181,9 @@ To turn a feature off, change the switch in `config.yml` — not permissions:
 
 | Switch | When off |
 |---|---|
-| `server.enabled` | Entire plugin disabled (master switch) |
+| `server.enabled` | Entire plugin disabled (master switch). When off, every `/le` and `/lea` subcommand is refused **except `/lea reload`**, which still requires `admin`: set the switch back to `true` and run it to recover — no restart needed |
 | `word-system.enabled` | Word learning, review, wrong-answer notebook all refused |
-| `ai-chat.enabled` | All AI conversation refused |
+| `ai-chat.enabled` | AI conversation entry points refused (`/le dialogue`, openers, ending a running session); read-only history entry points such as `/le history` are not gated by it |
 | `social.enabled` | Square feed and cheer buttons hidden |
 | `duel.enabled` | Duel entry hidden, new invites not accepted |
 | `checkin.enabled` | Check-in refused (records kept; a streak breaks if disabled during it) |
@@ -202,4 +204,4 @@ Both `/le` and `/lea` support tab completion.
 
 `/le`'s top-level subcommands match by prefix only and ignore module switches — with `word-system.enabled=false`, typing `/le w<TAB>` still completes `word`. Only quiz mode candidates are filtered by switches (a disabled mode does not appear); `cancel` under `/le duel` is shown only to `admin`.
 
-`/lea` filters by permission: someone with only `report` cannot see the other subcommand names, and argument completion returns empty in all other cases.
+`/lea` filters by permission: someone with only `report` cannot see the other subcommand names, and argument completion returns empty in all other cases. While disabled (`server.enabled: false`), `/lea` completes only `reload`, and only for `admin`.

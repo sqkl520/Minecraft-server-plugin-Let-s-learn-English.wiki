@@ -59,7 +59,7 @@
 | 命令 | 说明 |
 |---|---|
 | `/le progress` 或 `/le profile` | 查看自己的主页 |
-| `/le profile <玩家名>` | 查看他人主页（对方隐身则被拒） |
+| `/le profile <玩家名>` | 查看他人主页（仅能查在线玩家；对方隐身则被拒）。离线玩家请用 `/le stats <玩家名>`（走 `player_data` 名册） |
 | `/le stats` | 同上，打开个人主页 GUI |
 | `/le stats <玩家名>` | 纯文本战绩（控制台也可执行，见下） |
 | `/le leaderboard` | 排行榜 |
@@ -144,6 +144,8 @@ Steve 已关闭成绩公开，无法查看其战绩。
 
 报告落 `plugins/LetsLearnEnglish/exports/reports/`。
 
+报告默认**不受**玩家隐私开关约束：`report.respect-privacy` 出厂为 `false`，所以持 `letslearnenglish.report` 的老师/家长代表能读到隐身玩家的完整学习数据与错题（监护通道，权限即同意边界）。需要尊重 `showInSquare` 就把它设为 `true`——届时光标在隐身玩家上的单报会被拒发、批量报告也会跳过他们。
+
 ## 权限节点
 
 | 节点 | 管什么 | 默认 |
@@ -179,9 +181,9 @@ Steve 已关闭成绩公开，无法查看其战绩。
 
 | 开关 | 关掉后 |
 |---|---|
-| `server.enabled` | 整个插件功能关闭（总开关） |
+| `server.enabled` | 整个插件功能关闭（总开关）。关闭时 `/le` 与 `/lea` 全部子命令拒绝，**唯 `/lea reload` 保留**（仍需 `admin`）：改回 `true` 后执行它即恢复，无需重启 |
 | `word-system.enabled` | 单词学习、复习、错题本全部拒绝 |
-| `ai-chat.enabled` | AI 对话全部拒绝 |
+| `ai-chat.enabled` | AI 对话入口拒绝（`/le dialogue`、开场白、进行中会话结束）；`/le history` 等只读历史的入口不受此门 |
 | `social.enabled` | 广场动态、鼓励按钮隐藏 |
 | `duel.enabled` | 对决入口隐藏、新邀请不受理 |
 | `checkin.enabled` | 签到拒绝（记录保留，停用期间连续签到会断） |
@@ -202,4 +204,4 @@ Steve 已关闭成绩公开，无法查看其战绩。
 
 `/le` 的一级子命令只按前缀匹配，不看模块开关——`word-system.enabled=false` 时敲 `/le w<TAB>` 仍会补出 `word`。按开关过滤的只有答题模式候选（被关的模式不出现）；`/le duel` 的 `cancel` 只对 `admin` 显示。
 
-`/lea` 侧按权限过滤：只有 `report` 权限的人看不到其他子命令名，参数补全对其他情况一律返回空。
+`/lea` 侧按权限过滤：只有 `report` 权限的人看不到其他子命令名，参数补全对其他情况一律返回空。关闭态（`server.enabled: false`）下 `/lea` 只补出 `reload`，且仅对 `admin` 可见。
