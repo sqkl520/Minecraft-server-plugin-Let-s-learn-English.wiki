@@ -11,7 +11,7 @@ With [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) i
 | Placeholder | Returns | Example |
 |---|---|---|
 | `%lle_score%` | Total learning score | `12480` |
-| `%lle_words%` | Words learned (same value as `%lle_correct%`) | `1032` |
+| `%lle_words%` | Cumulative correct answers (same value as `%lle_correct%`; counts answer attempts, not distinct words) | `1032` |
 | `%lle_accuracy%` | Accuracy, with percent sign | `85.3%` |
 | `%lle_accuracy_raw%` | Accuracy, bare number | `85.3` |
 | `%lle_sessions%` | Total learning sessions | `42` |
@@ -76,7 +76,7 @@ An empty string means "not known yet", not "none". On a scoreboard it is simply 
 | Unknown placeholder name | `null` (PAPI convention — lets other expansions try) |
 | Player data not loaded yet | `0` |
 | Rank / coins read failed | empty string (never fabricates a number); retried next round |
-| Duel wins read failed | `0`, cached for 30 seconds (known source-level issue — see below) |
+| Duel wins read failed | empty string (unknown), retried after a 15-second backoff |
 | `streak` / `longest_streak` database error | `0` |
 
 ### What `%lle_review_due%` returns, and its limits
@@ -150,7 +150,7 @@ See [Integrations](Integrations-EN) for details.
 | Unknown placeholder name | `null` (PAPI convention — lets other expansions try) |
 | Player data not loaded yet | `0` |
 | Rank / coins read failed | empty string, retried next round |
-| Duel wins read failed | `0`, cached for 30 seconds |
+| Duel wins read failed | empty string (unknown), retried after a 15-second backoff |
 
 The last row is a known source-level defect: `getDuelStats` returns `(0, 0)` in its `SQLException` branch without throwing, so a failed query and "genuinely zero wins" are indistinguishable from the return value. The error direction is "shows 0 instead of an empty string" — it cannot cause a wrong reward payout, but the number is not trustworthy.
 

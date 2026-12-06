@@ -83,7 +83,9 @@ Use it when you run several backends under one proxy but only one or two should 
 
 Note the difference from module switches like `word-system.enabled`: those are feature-level (entry hidden, events silenced, data retained), while `server.enabled` does not even install listeners and tasks. A single-server deployment can use it as a one-switch silence too.
 
-**Changing it requires a restart**: the full off → on / on → off transition needs a server reload, not just `/lea reload`.
+**Changing it takes effect on `/lea reload`**: the reload decides whether to build up or tear down the runtime based on the `runtimeActive × configEnabled` truth table (`RuntimeModules.classify`); no restart needed.
+
+If assembly fails (for example the statistics port is taken), it rolls back to the disabled state automatically — fix the cause and reload again.
 
 ---
 

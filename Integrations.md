@@ -93,14 +93,17 @@ placeholder-refresh-intervals:
 
 ```yaml
 # 连续签到 7 天 → 发奖励
-streak_reward:
-  type: repetitive
-  repetitive_time: 1200        # 每 60 秒检查一次
-  conditions:
-    - '%lle_streak% >= 7'
-  actions:
-    - 'console: give %player% diamond 3'
-    - 'message: &a连续签到 7 天，奖励 3 颗钻石！'
+# 三个必须写对的地方：顶层 Events:、动作组 default:、动作名 console_command
+Events:
+  streak_reward:
+    type: repetitive
+    repetitive_time: 1200        # 每 60 秒检查一次
+    conditions:
+      - '%lle_streak% >= 7'
+    actions:
+      default:
+        - 'console_command: give %player% diamond 3'
+        - 'message: &a连续签到 7 天，奖励 3 颗钻石！'
 ```
 
 ### 代价
@@ -131,13 +134,15 @@ AuraSkillsApi.get().getUser(uuid).addSkillXp(Skills.FARMING, 100);
 
 ```yaml
 # ConditionalEvents：每答对 100 题给一次技能经验
-skill_xp:
-  type: repetitive
-  repetitive_time: 1200
-  conditions:
-    - '%lle_correct% >= 100'
-  actions:
-    - 'console: auraskills xp add %player% farming 50'
+Events:
+  skill_xp:
+    type: repetitive
+    repetitive_time: 1200
+    conditions:
+      - '%lle_correct% >= 100'
+    actions:
+      default:
+        - 'console_command: auraskills xp add %player% farming 50'
 ```
 
 ## 权限 / 称号
@@ -150,14 +155,16 @@ skill_xp:
 
 ```yaml
 # 用 ConditionalEvents 驱动
-promote_learner:
-  type: repetitive
-  repetitive_time: 2400
-  conditions:
-    - '%lle_achievements_raw% >= 10'
-    - '!hasPermission: learner_lv2'
-  actions:
-    - 'console: lp user %player% parent add learner_lv2'
+Events:
+  promote_learner:
+    type: repetitive
+    repetitive_time: 2400
+    conditions:
+      - '%lle_achievements_raw% >= 10'
+      - '!hasPermission: learner_lv2'
+    actions:
+      default:
+        - 'console_command: lp user %player% parent add learner_lv2'
 ```
 
 ### 为什么值得做

@@ -93,14 +93,17 @@ This plugin has three custom Bukkit events — `PlayerWordLearnedEvent` / `Playe
 
 ```yaml
 # 7-day check-in streak → reward
-streak_reward:
-  type: repetitive
-  repetitive_time: 1200        # check every 60 seconds
-  conditions:
-    - '%lle_streak% >= 7'
-  actions:
-    - 'console: give %player% diamond 3'
-    - 'message: &a7-day streak! Here are 3 diamonds.'
+# Three things that must be right: the top-level Events:, the default: action group, and console_command
+Events:
+  streak_reward:
+    type: repetitive
+    repetitive_time: 1200        # check every 60 seconds
+    conditions:
+      - '%lle_streak% >= 7'
+    actions:
+      default:
+        - 'console_command: give %player% diamond 3'
+        - 'message: &a7-day streak! Here are 3 diamonds.'
 ```
 
 ### The cost
@@ -137,7 +140,7 @@ skill_xp:
   conditions:
     - '%lle_correct% >= 100'
   actions:
-    - 'console: auraskills xp add %player% farming 50'
+    - 'console_command: auraskills xp add %player% farming 50'
 ```
 
 ## Permissions / titles
@@ -157,7 +160,7 @@ promote_learner:
     - '%lle_achievements_raw% >= 10'
     - '!hasPermission: learner_lv2'
   actions:
-    - 'console: lp user %player% parent add learner_lv2'
+    - 'console_command: lp user %player% parent add learner_lv2'
 ```
 
 ### Why it is worth doing
